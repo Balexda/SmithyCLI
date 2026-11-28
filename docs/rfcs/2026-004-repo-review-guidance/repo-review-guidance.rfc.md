@@ -1,0 +1,17 @@
+# RFC: Repository Review Guidance for Smithy Facets
+
+**Created**: 2026-11-28  |  **Status**: Draft
+
+## Summary
+<!-- audience: stakeholder; mode: explanation; length: 2-3 sentences; diagram: optional; examples: discouraged -->
+
+This RFC has every Smithy facet that implements, self-reviews or plans code read the review rules a repository has already written down, so a rule written once is followed when the code is written, not only flagged afterwards by an external reviewer. It also gives Smithy's own review the failure modes that external reviewers keep catching but that no repository has written a rule for. Without both, every pull request goes through review rounds that the author's own checks could have prevented, and each extra round costs the operator another push, another wait and another approval.
+
+## Motivation / Problem Statement
+<!-- audience: stakeholder; mode: explanation; length: 2-3 paragraphs; diagram: optional; examples: discouraged -->
+
+A repository tells its reviewers what to enforce: a review-rules section in its agent guide, instruction files scoped to particular paths, and review skills. Only the external reviewer reads them. Smithy's sub-agents write and self-review the code before any reviewer sees it, and they get the plan, the spec and the diff but none of those rules. Forge already runs its own implementation review before opening a pull request, and its pull requests still average 4.0 external review findings each, 36% of them Major. Rules the repository wrote about timeouts, failure masking, contract drift, test tags and telemetry are caught after the pull request opens rather than prevented while the code is written. Every catch is a round trip that the author's own checks could have avoided.
+
+The rounds cost more than the findings themselves. Across 156 CodeRabbit-reviewed pull requests in two repositories, every review that left an inline finding came back as "changes requested". That includes 92 of 183 change-requesting rounds that had no Major finding at all. The steward agents running `/smithy.fix` fixed 94% of inline findings, and each fix pushed new commits that invalidated the approval and started another round. 24 pull requests needed three or more rounds and hold 84% of all later-round findings. About 40% of the sampled later-round findings were a sibling or leftover of the finding just fixed. Some of the gap is not about reading rules at all. Four runtime failure clusters hold 76 of the 166 Major findings: state-machine transitions, races across an `await`, durability across restarts, and Git/GitHub semantics. No repository has a written rule for any of the four, and Smithy's built-in review categories do not cover them either. Plans that never define what happens on failure, retry or timeout account for 18 more Majors. Treat these figures as directional rather than precise: the quality estimates come from a hand audit of 60 findings, which judged about 78% to be real and about 43% worth fixing.
+
+This matters now because the steward agents that drive these review loops already run unattended. Every avoidable round is paid for directly in operator time, merge latency and tokens. Repositories that write review guidance get nothing back from Smithy's own facets. The goal: Smithy's own implementation and self-review apply a repository's written rules, and catch the recurring failure modes nobody has written down yet, before the first external review. Repositories with no guidance keep working exactly as they do today.
