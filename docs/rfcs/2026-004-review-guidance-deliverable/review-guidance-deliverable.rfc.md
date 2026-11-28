@@ -20,7 +20,7 @@ The timing matters because spec 014 is about to fix the shape of the guidance la
 <!-- audience: reviewer; mode: reference; length: tables only; diagram: optional; examples: discouraged -->
 
 - **Every Smithy-managed repository has a deployed, correctly wired guidance layer.** `smithy init`, `update` and `uninit` install, refresh and remove the Smithy-general baseline: the `smithy.*` instruction files, the `smithy-*` review skills, the marked block in `AGENTS.md`, and the owned `knowledge_base` entries in `.coderabbit.yaml`. A repository that hand-copied this guidance can replace its copies with the baseline. A repository that has no guidance gets a working layer it can build on.
-- **Minor findings stay visible without blocking approval.** Smithy sets CodeRabbit behaviour defaults, starting with `reviews.auto_approvals.min_blocking_severity: major`. Each default comes with a stated value and a written reason. A default ships only after a trial on real pull requests shows CodeRabbit approves a head that still has open Minor threads. Success means more pull requests reach approval, not fewer findings.
+- **Minor findings stay visible without blocking approval.** Smithy sets CodeRabbit behaviour defaults, starting with `reviews.auto_approvals.min_blocking_severity: major`. Each default comes with a stated value and a written reason. A default ships only after a trial on real pull requests and a check against CodeRabbit's schema show its intended behaviour; for `min_blocking_severity`, that CodeRabbit approves a head that still has open Minor threads. Success means more pull requests reach approval, not fewer findings.
 - **A behaviour default belongs to the repository once it is written.** Smithy writes a default key when it creates the file, or when the operator accepts an offer to add it to an existing file. After that, `init` and `update` never rewrite it. Smithy names every key it inserts in its output and records the key and its value, so `uninit` can tell a key Smithy wrote apart from one the operator changed, and a key the operator removed on purpose apart from one never offered. The operator overrides a default by editing the key, and Smithy leaves the edit alone.
 - **A reviewer setting does nothing where that reviewer is not used.** Every Smithy-written setting is inert for a reviewer the repository does not use, so a repository without CodeRabbit gets no CodeRabbit behaviour and loses nothing for the other reviewers.
 - **A repository can write rules for the defect classes behind its Major findings.** The `smithy.setup` skill looks at the repository's code and offers rule archetypes from a catalogue seeded from the defect classes that had no written rule. Each archetype names the defect class it targets. The skill writes the adapted rule as a file the repository owns, and it writes nothing when no archetype applies. The catalogue keeps one canonical copy of each archetype, and an adopted rule is a copy the repository then owns.
@@ -84,7 +84,7 @@ The approval gain from behaviour defaults depends on a separate effort: changing
 ## Design Considerations
 <!-- audience: reviewer; mode: explanation; length: 3-6 paragraphs; diagram: optional; examples: discouraged -->
 
-The main tension is between giving every repository good defaults and keeping 014's promise that Smithy never touches bytes it does not own. Writing defaults wherever they are missing on every `init` and `update` would reach more repositories sooner. It would also turn FR-011 from a rule into a rule with an exception, silently override app-level settings in every existing repository, and make "the operator removed this key on purpose" look the same as "the key was never offered". Limiting automatic writes to file creation, and making every other write an operator-accepted offer, keeps FR-011 whole: Smithy only ever changes an existing repository's settings with the operator's consent. The cost is that existing repositories pick up defaults only when someone runs the setup skill. The manifest ledger tells a removed key apart from one never offered, so the skill does not offer a declined key again.
+The main tension is between giving every repository good defaults and keeping 014's promise that Smithy never touches bytes it does not own. Writing defaults wherever they are missing on every `init` and `update` would reach more repositories sooner. It would also turn FR-011 from a rule into a rule with an exception, silently override app-level settings in every existing repository, and make "the operator removed this key on purpose" look the same as "the key was never offered". Limiting automatic writes to file creation, and making every other write an operator-accepted offer, keeps FR-011 whole: Smithy only ever changes an existing repository's settings with the operator's consent. The cost is that existing repositories pick up defaults only when someone runs the setup skill. The manifest ledger tells a removed key apart from one never offered, so the skill does not offer a key again once the operator has removed it.
 
 Once a default is written, it belongs to the repository. That follows the engraved pass-preservation rule: a later run must not silently undo a choice a person made. An `update` that rewrote defaults would revert operator overrides without asking. The cost is that a repository can keep holding a value Smithy no longer recommends, and the staleness report exists to cover that gap without giving up ownership. The same reasoning explains why drift is reported, never applied. Reports cost the operator some attention; automatic fixes would cost the repository's trust that its own files stay its own.
 
@@ -97,7 +97,7 @@ Behaviour defaults are CodeRabbit-only for now, and every written setting must d
 ## Decisions
 <!-- audience: reviewer; mode: explanation; length: 1-3 paragraphs; diagram: optional; examples: discouraged -->
 
-- **Spec 014 is adopted as the first milestone without change.** Its stories US2 (CodeRabbit registration), US5 (changing options through the setup skill) and US6 (extending repository rules) are the groundwork later work stands on; only US1 and US7 have tasks today, so those dependencies are named at story level rather than on the spec as a whole.
+- **Spec 014 is adopted as the first milestone, unchanged except for the scoped FR-012 amendment that Milestone 2 owns.** Its stories US2 (CodeRabbit registration), US5 (changing options through the setup skill) and US6 (extending repository rules) are the groundwork later work stands on; only US1 and US7 have tasks today, so those dependencies are named at story level rather than on the spec as a whole.
 - **Behaviour defaults are written automatically only when Smithy creates `.coderabbit.yaml`.** On an existing file the setup skill offers each key and writes it only when the operator accepts. This keeps 014's FR-011 promise whole and avoids silently overriding app-level settings, which a key in the file does under `inheritance: true`.
 - **A written default belongs to the repository.** `init` and `update` never rewrite it, following the engraved pass-preservation rule. The only change to 014 is a scoped FR-012 amendment: a create-time key counts as Smithy-written for `uninit` while it still holds its default value. The amendment has to land before tasks are cut for 014's US2.
 - **The manifest records every inserted key and its value.** That record is what lets `uninit` apply FR-012, lets the staleness report see a moved default, and keeps a key the operator removed from being offered again.
@@ -120,22 +120,28 @@ Behaviour defaults are CodeRabbit-only for now, and every written setting must d
 
 ### SD-001 — archetype-set-and-baseline-split
 
-Should the first catalogue ship four archetypes (state machines, work across `await`, restart durability, Git/GitHub semantics), deferring UI-async and failure masking because a March rule already covers the latter, or all six the handoff lists as the minimum? Separately, does the spec-failure cluster (undefined failure, retry or timeout behaviour, 18 Majors) go into the general `smithy.planning-artifacts` baseline, which reopens the "014 unchanged" promise, or become a seventh archetype?
+Should the first catalogue ship four archetypes (state machines, work across `await`, restart durability, Git/GitHub semantics), or six, adding UI-async state handling for console code and failure masking with timeouts? A failure-masking rule already exists in one evidence repository, and UI-async applies only to console code. Separately, does the spec-failure cluster (undefined failure, retry or timeout behaviour, 18 Majors) go into the general `smithy.planning-artifacts` baseline, which reopens the "014 unchanged" promise, or become a seventh archetype?
+
+**Recommendation:** Ship the four, which cover the 76 of 166 Majors with no written rule, and put the spec-failure cluster in the `smithy.planning-artifacts` baseline, because it is about Smithy artifacts in every repository and reaches them through `smithy update` with no extra adoption step. The choice stays open because the catalogue is versioned: UI-async and failure masking can be added later without changing anything already adopted.
 
 ### SD-002 — ignore-title-keywords-convention
 
 Should this RFC define a title convention for Smithy install and upgrade pull requests, so `ignore_title_keywords` can ship as a default (one such pull request drew 119 findings), or should the key stay out until a convention exists elsewhere?
 
+**Recommendation:** Keep the key out of this RFC. Ignoring by title also hides a snapshot pull request's real drift from reviewers, and a convention belongs with whatever opens those pull requests. The choice stays open because the setup skill's offer path can add the key to existing files later, once a convention exists.
+
 ### SD-003 — offer-path-ledger-write
 
-When the operator accepts a setup-skill offer on an existing `.coderabbit.yaml`, what records the inserted key in the manifest? Spec 014 FR-023 lets the skill change settings only through `smithy init` / `update`, and FR-011 stops those commands writing into an existing file. The choices are a CLI option that writes and records an accepted key (new CLI surface, and it touches FR-011's scope), a second amendment to 014 letting the skill append ledger entries, or recording nothing for offer-written keys (so a removed key can be offered again and the staleness report cannot see it).
+When the operator accepts a setup-skill offer on an existing `.coderabbit.yaml`, what records the inserted key in the manifest? Spec 014 FR-023 lets the skill change settings only through `smithy init` / `update`, and FR-011 stops those commands writing into an existing file. The record itself is required (Goals and Decisions); the open choice is which mechanism writes it: a CLI option that writes an accepted key and records it in one step (new CLI surface, and it touches FR-011's scope), or a second amendment to 014 letting the skill append ledger entries alongside its own edit.
+
+**Recommendation:** The CLI option, because it keeps the manifest written only by the CLI, which is the reason FR-023 exists, and keeps the write and its record atomic. The choice stays open on the option's name and shape, which the Milestone 2 spec settles.
 
 ## Milestones
 <!-- audience: reviewer; mode: reference; length: tables only; diagram: optional; examples: discouraged -->
 
 ### Milestone 1: Baseline Deployment and Setup Skill
 
-**Description**: Delivers spec 014 (`specs/2026-11-21-014-reviewer-baseline-deployment-and-setup-skill/`) without change. `smithy init`, `update` and `uninit` install, refresh and remove the Smithy-general baseline: the `smithy.*` instruction files, the `smithy-*` review skills, the marked block in `AGENTS.md`, and the owned `knowledge_base` entries in `.coderabbit.yaml`. The milestone also ships the `smithy.setup` skill. Later milestones build on three of its stories: US2 (CodeRabbit registration, FR-009 to FR-012), US5 (changing options through the setup skill) and US6 (extending repository rules, FR-024). The only change this RFC makes to the spec is a scoped FR-012 amendment, which Milestone 2 owns.
+**Description**: Delivers spec 014 (`specs/2026-11-21-014-reviewer-baseline-deployment-and-setup-skill/`), unchanged except for the scoped FR-012 amendment that Milestone 2 owns. `smithy init`, `update` and `uninit` install, refresh and remove the Smithy-general baseline: the `smithy.*` instruction files, the `smithy-*` review skills, the marked block in `AGENTS.md`, and the owned `knowledge_base` entries in `.coderabbit.yaml`. The milestone also ships the `smithy.setup` skill. Later milestones build on three of its stories: US2 (CodeRabbit registration, FR-009 to FR-012), US5 (changing options through the setup skill) and US6 (extending repository rules, FR-024). The only change this RFC makes to the spec is a scoped FR-012 amendment, which Milestone 2 owns.
 
 **Success Criteria**:
 - Spec 014 SC-001 to SC-007 all pass.
@@ -188,7 +194,7 @@ Recommended implementation sequence:
 
 | ID | Title | Depends On | Artifact |
 |----|-------|------------|----------|
-| M1 | Baseline Deployment and Setup Skill | — | specs/2026-11-21-014-reviewer-baseline-deployment-and-setup-skill/ |
+| M1 | Baseline Deployment and Setup Skill | — | — |
 | M2 | CodeRabbit Behaviour Defaults | M1 | — |
 | M3 | Guided Repository Rules | M1 | — |
 | M4 | Staleness Signals | M2, M3 | — |
