@@ -52,7 +52,7 @@ reasoning, not data.
 ## 1. Bottom line
 
 1. **Kind and severity.** CR is producing mostly real, specific findings on runtime code: 37% Major, 58% Minor (30% / 64% without the one outlier PR, march-private#33). In a 60-finding hand audit about 78% were real and about 43% worth fixing; Major was 76% worth fixing, Minor 29% [sampled, small n].
-2. **Low-quality defects?** No. Noise (wrong, stale, out of scope) is about 14%. The iteration cost comes from low *severity*, not low validity: **every review with an inline finding came back CHANGES_REQUESTED, and half of those rounds (92 of 183) contained no Major finding** [measured].
+2. **Low-quality defects?** No. Noise (wrong, stale, out of scope) is about 14%. The iteration cost comes from low *severity*, not low validity: **nearly every review with an inline finding was a change request, and half of those rounds (92 of 183) contained no Major finding** [measured]. Of the 183, 175 still stand as CHANGES_REQUESTED and 8 were change requests later dismissed; one further review posted an inline finding and approved.
 3. **System gaps: yes, three.**
    - Majors cluster where no written rule exists: lifecycle/state predicates, races across `await`, restart durability, Git/GitHub semantics, and spec failure paths. These hold about 57% of Majors and about 70% of later-round Majors [measured on analyst clusters].
    - Rules that do exist (timeouts, failure masking, contract drift, test tags, telemetry) are applied only by reviewers; no author-side step checks them, and March has no linter.
@@ -146,7 +146,7 @@ Ranked by expected iteration reduction per unit of effort. **The top 5 are marke
       min_blocking_severity: major
   ```
   March's `scripts/reviewer-instructions.test.mjs` forbids only inline instruction keys, so this passes.
-- Evidence: key and semantics confirmed in CR's configuration reference and automatic-approvals page today ("Findings below the threshold stay visible with their original severity, and their discussions can stay open"). 92 of 183 rounds were Minor-only and 89 of those were CHANGES_REQUESTED.
+- Evidence: key and semantics confirmed in CR's configuration reference and automatic-approvals page today ("Findings below the threshold stay visible with their original severity, and their discussions can stay open"). 92 of 183 rounds were Minor-only; 89 of those still stand as CHANGES_REQUESTED and the other 3 were change requests later dismissed, so all 92 blocked when posted.
 - Expected effect, with R1 below: change-requesting rounds 183 → 76–102 (−44% to −58%). By group, strict replay: forge 74 → 43, planning 38 → 12, operator 39 → 11, march-private 26 → 7.
 - Risk: in the replay, 20 Majors on 9 PRs arrived after a Minor-only round and would not have been surfaced (forge 1, operator 9, planning 9, private 1). About 120 Minors would be deferred; roughly 29% of Minors were worth fixing.
 - Confidence: medium. The counterfactual is measured; CR's actual behaviour under the key is unobserved. Trial on five forge PRs first.
@@ -162,7 +162,7 @@ Ranked by expected iteration reduction per unit of effort. **The top 5 are marke
 
 **R1 — TOP 1 (pairs with C1). Severity- and approval-aware triage.**
 - Change: in `commands/smithy.fix.prompt` (Fix Loop Step 1 criteria, about lines 92–103) and `skills/smithy.pr-review/SKILL.prompt`, add:
-  > Read the reviewer's severity marker (CodeRabbit: Critical, Major, Minor, Trivial). Always fix Critical and Major. Fix Minor findings in the same push as a Major fix. When the reviewer has approved the current head and every open item is below Major, do not push: reply `Deferred: <reason> — tracked in #<issue>` on each thread and file one follow-up issue listing them. A push would stale the approval and start another round. Decline, citing the rule, a comment that flags behaviour predating this PR, asks for work a later slice or open `SD-` row owns, or was raised against an older commit.
+  > Read the reviewer's severity marker (CodeRabbit: Critical, Major, Minor, Trivial). Always fix Critical and Major. Fix Minor findings in the same push as a Major fix. When the reviewer has approved the current head and every open item is below Major, do not push: reply `Deferred: <reason> — tracked in #<issue>` on each thread and file one follow-up issue listing them. A push would stale the approval and start another round. Decline, citing the rule, a comment that flags behaviour predating this PR, asks for work a later slice or open `SD-` row owns, or was raised against an older commit and no longer applies to the current head. A finding raised on an older commit that still applies is handled like any other.
 - Why no legate change is needed: the merge gate counts threads owed a response, not unresolved threads (`src/legate/loop/pure/slice.ts:938-939`, `handlers/babysit.ts:674`), so a reply clears it.
 - Owner decision: "defer on any approved head" gives the full effect. A conservative variant ("if this is CR's first review of the PR, fix the Minors once; defer afterwards") keeps most Minor fixes and saves roughly 20% of rounds instead of 44–58%.
 - Risk: deferred Minors pile up unless the follow-up issues are forged in batches. CR pushed back on 4 of 15 declines; the per-thread cap of 3 (`babysit.ts:75`) bounds that.

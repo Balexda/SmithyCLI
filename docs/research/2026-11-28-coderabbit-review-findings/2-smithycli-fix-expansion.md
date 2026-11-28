@@ -37,7 +37,7 @@ Specific to fix:
 
 ## Constraints
 
-- Still works on the current branch and never widens beyond the PR's changed files; outside them it notes and does not fix.
+- Still works on the current branch and never widens code changes beyond the PR's changed files; outside them it notes and does not fix. One exception: a contract or planning document that describes behaviour the fix changes is updated in the same commit even when the PR had not touched it, because the fix is incomplete without it.
 - Must stay usable interactively by a human on a one-line CI failure; the heavier path should scale with the input, not be imposed on every run.
 - Self-review on a fix diff is only worth its cost once the review sub-agent reads repository rules (handoff 3). Sequence accordingly or make the dependency explicit.
 - Deployed snapshots in consuming repositories are never hand-edited; changes land in `src/templates` and are regenerated.
