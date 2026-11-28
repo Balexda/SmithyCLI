@@ -264,6 +264,7 @@ escalation is the parent command's job, and is keyed deterministically on
 ```bash
 npm run build        # Build with tsup
 npm run typecheck    # Type-check without emitting
+npm run lint         # Static analysis (Biome, defect rules only)
 npm test             # Run all tests
 npm run eval         # Run evals framework (default claude; supports -- --agent gemini/codex)
 npm run test:evals   # Run evals unit tests (structural, parse-stream, runner, fixture, baseline)

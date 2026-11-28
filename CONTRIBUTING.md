@@ -6,10 +6,15 @@
 npm install
 npm run build        # Build with tsup
 npm run typecheck    # Type-check without emitting
+npm run lint         # Static analysis (Biome, defect rules only)
 npm test             # Run all tests
 ```
 
 Always use `npm run` scripts. Do not use `npx tsx`, `npx vitest`, or similar direct invocations.
+
+## Static Analysis
+
+`npm run lint` runs [Biome](https://biomejs.dev)'s linter over `src/`, `evals/` and `scripts/` with the rule set in `biome.json`. It is deliberately narrow: Biome's recommended correctness and suspicious rules, empty blocks outside tests, and unawaited or misused promises. Nothing stylistic is on, and the formatter is off. There is no baseline, so the tree is expected to stay clean; fix a finding rather than disabling its rule. Biome is used instead of ESLint because typescript-eslint does not support the TypeScript 7 compiler this repository builds with.
 
 ## Testing
 

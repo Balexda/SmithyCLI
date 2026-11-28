@@ -8,6 +8,7 @@
     "build": "tsup src/cli.ts --format esm --clean",
     "start": "node dist/cli.js",
     "typecheck": "tsc --noEmit",
+    "lint": "biome lint",
     "preeval": "tsup src/cli.ts --format esm --clean",
     "eval": "tsx evals/run-evals.ts",
     "pretest:evals": "tsup src/cli.ts --format esm --clean",
@@ -33,6 +34,7 @@
     "yaml": "^2.8.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
     "@types/node": "^26.0.1",
     "smol-toml": "^1.9.1",
     "tsup": "^9.0.0",
