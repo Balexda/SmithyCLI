@@ -1,0 +1,194 @@
+# RFC: Review Guidance as a Smithy Deliverable
+
+**Created**: 2026-11-28  |  **Status**: Draft
+
+## Summary
+<!-- audience: stakeholder; mode: explanation; length: 2-3 sentences; diagram: optional; examples: discouraged -->
+
+This RFC proposes making a repository's automated-review guidance something Smithy deploys, gives sensible defaults, and helps the repository fill in, so that no repository has to write it by hand. It builds on the baseline-deployment spec already drafted, which becomes its first milestone, and adds three things after it: reviewer behaviour defaults, guided writing of the repository's own rules, and signals that tell a repository its guidance has gone stale. Without this work, review guidance in Smithy-managed repositories stays hand-copied or missing, review rounds keep blocking on Minor findings, and the defect classes behind most Major findings stay uncovered by any written rule.
+
+## Motivation / Problem Statement
+<!-- audience: stakeholder; mode: explanation; length: 2-3 paragraphs; diagram: optional; examples: discouraged -->
+
+Review guidance is the set of instruction files, review skills, and reviewer settings that tell Copilot, Codex, and CodeRabbit what to look for in a pull request. Today it exists in three states across the repositories Smithy manages. In March it was copied by hand and has gone stale. In March-Private it does not exist: there is no `AGENTS.md`, no `.coderabbit.yaml`, and no instruction file. In SmithyCLI it is the original. Spec 014 (`specs/2026-11-21-014-reviewer-baseline-deployment-and-setup-skill/`) will give every repository a correctly wired guidance layer through `smithy init` and `update`. That layer starts empty, though: the spec sets no reviewer behaviour and gives no help writing the rules a repository actually needs. So the review loop still runs the way it does today. A steward agent running `/smithy.fix` receives a CodeRabbit review, fixes what it is told to fix, and pushes. The push stales the approval, and the next round begins.
+
+An analysis on 2026-11-28 covered every CodeRabbit review on 156 pull requests: 140 in Balexda/March and 16 in Balexda/March-Private. SmithyCLI's own pull requests were not included. The analysis found 675 findings, 37% of them labelled Major and 58% Minor. Every review that carried an inline finding came back as changes requested, and 92 of the 183 change-requesting rounds held no Major finding at all. Authors fixed 94% of inline findings, Minor and Major alike, so each Minor finding cost a full extra round. The rounds also pile up. 24 pull requests with three or more rounds hold 84% of all later-round findings, and about 40% of 140 sampled later-round findings were a sibling or leftover case of the finding before them. The cause is a gap in coverage, not careless reviewers. Four runtime defect classes have no written rule anywhere, yet they account for 76 of the 166 Major findings: lifecycle and state-machine checks, races across `await`, restart durability, and Git/GitHub semantics. A fifth class, specs that leave failure, retry, or timeout behaviour undefined, adds 18 more Major findings among 50 in total. The rules that do exist reach only the external reviewers. Forge's self-review sub-agent gets the plan, spec, data model, contracts, and diff, but no repository review rules. A 60-finding hand audit put about 78% of findings as real and about 43% as worth fixing: about 76% of Majors and about 29% of Minors. That sample is small, so treat the per-class precision as directional. It ranks where to act first but does not measure exact precision.
+
+The timing matters because spec 014 is about to fix the shape of the guidance layer, and two of its promises decide what can come after it. One is that Smithy leaves every byte of `.coderabbit.yaml` outside its own entries unchanged. The other is how uninstall treats what Smithy wrote. If behaviour defaults and guided rules wait until after that layer ships, they would have to be retrofitted against those promises rather than designed alongside them. The evidence is also new: these numbers did not exist before this analysis. They show that a large share of review cost comes from two fixable sources: a blocking threshold that treats Minor findings like Major ones, and defect classes no rule names. Linting is already being handled separately: about 17% of findings were mechanically checkable, and March gained its first linter in Balexda/March#755. The goal is that every Smithy-managed repository gets review guidance that is deployed and current, ships with defaults that let Minor findings stay visible without blocking approval, holds written rules for the defect classes that produce its Major findings, and tells the repository when its guidance has fallen behind.
+
+## Goals
+<!-- audience: reviewer; mode: reference; length: tables only; diagram: optional; examples: discouraged -->
+
+- **Every Smithy-managed repository has a deployed, correctly wired guidance layer.** `smithy init`, `update` and `uninit` install, refresh and remove the Smithy-general baseline: the `smithy.*` instruction files, the `smithy-*` review skills, the marked block in `AGENTS.md`, and the owned `knowledge_base` entries in `.coderabbit.yaml`. A repository that hand-copied this guidance can replace its copies with the baseline. A repository that has no guidance gets a working layer it can build on.
+- **Minor findings stay visible without blocking approval.** Smithy sets CodeRabbit behaviour defaults, starting with `reviews.auto_approvals.min_blocking_severity: major`. Each default comes with a stated value and a written reason. A default ships only after a trial on real pull requests shows CodeRabbit approves a head that still has open Minor threads. Success means more pull requests reach approval, not fewer findings.
+- **A behaviour default belongs to the repository once it is written.** Smithy writes a default key when it creates the file, or when the operator accepts an offer to add it to an existing file. After that, `init` and `update` never rewrite it. Smithy names every key it inserts in its output and records the key and its value, so `uninit` can tell a key Smithy wrote apart from one the operator changed, and a key the operator removed on purpose apart from one never offered. The operator overrides a default by editing the key, and Smithy leaves the edit alone.
+- **A reviewer setting does nothing where that reviewer is not used.** Every Smithy-written setting is inert for a reviewer the repository does not use, so a repository without CodeRabbit gets no CodeRabbit behaviour and loses nothing for the other reviewers.
+- **A repository can write rules for the defect classes behind its Major findings.** The `smithy.setup` skill looks at the repository's code and offers rule archetypes from a catalogue seeded from the defect classes that had no written rule. Each archetype names the defect class it targets. The skill writes the adapted rule as a file the repository owns, and it writes nothing when no archetype applies. The catalogue keeps one canonical copy of each archetype, and an adopted rule is a copy the repository then owns.
+- **Rule text has one home that every reviewer reads.** Rule prose lives only in instruction files that Copilot, Codex and CodeRabbit can all read. `.coderabbit.yaml` holds mappings and settings only, never rule prose. No archetype names anything that exists only in SmithyCLI, so an adopted rule reads correctly in any repository.
+- **Adopting a rule never changes what Smithy owns.** Writing a repository rule changes no byte of any baseline-owned file, and Smithy never edits a rule or setting the repository owns.
+- **A repository is told when its guidance has fallen behind.** `smithy update` and the setup skill's check report two things: a default the repository still holds whose recommended value has since changed, and an adopted rule whose source archetype has a newer version. These reports change nothing in the repository and add no new CLI command.
+
+## Out of Scope
+<!-- audience: reviewer; mode: reference; length: tables only; diagram: optional; examples: discouraged -->
+
+- **Making Smithy's implementation and review sub-agents read the repository's guidance.** The guidance is written so they can read it later. Wiring `smithy-implementation-review` or any other sub-agent to load it is a separate effort.
+- **Changes to how review feedback is answered.** This covers how `/smithy.fix` and steward agents decide which findings to fix, reply to, or decline. It is a separate effort, even though this RFC's gains depend on it.
+- **Merge-gate policy and review telemetry.** This RFC adds no rules for when a pull request may merge and no collection or dashboards of review metrics.
+- **Building or deploying a linter.** An archetype may point out which parts of its rule a linter could check mechanically. Smithy does not ship, configure or run lint rules.
+- **Copilot approval settings and choosing reviewers per repository.** Copilot approvals stay a manual setup step. Smithy does not decide which reviewers a repository uses.
+- **Rewriting repository-owned rules or settings automatically.** Smithy reports drift but never applies it. A changed recommended default, a newer archetype version, or an edited adopted rule is never written back into the repository without the operator.
+- **Shipping rule archetypes as Smithy-owned, deployed or pinned files.** Archetypes are copied into the repository and adapted there. They are not a review pack that `init` and `update` install and keep in sync.
+
+## Personas
+<!-- audience: stakeholder; mode: reference; length: tables only; diagram: optional; examples: discouraged -->
+
+**Repository Operator.** The operator maintains a Smithy-managed repository. They run `smithy init` and `smithy update`, run the `smithy.setup` skill, and own the repository's review guidance and its `.coderabbit.yaml`. Today they copy or write that guidance by hand. March ended up with a stale copy and March-Private has none, and no reviewer setting or written rule exists for the defect classes behind most Major findings. With this RFC the operator gets a deployed baseline with behaviour defaults they can override. The setup skill helps them write rules for their own codebase, starting from the defect classes that had no rule. The repository also tells them when its guidance or defaults have fallen behind, so they no longer have to check it themselves.
+
+**Steward Agent.** The steward agent runs `/smithy.fix` on pull requests and fixes almost everything a review raises: 94% of inline findings, Minor and Major alike. Every push stales the approval and starts another round. Rounds that hold no Major finding still block, and sibling or leftover cases of an earlier finding keep turning up in later rounds. With this RFC, Minor findings stay visible without blocking approval. Written rules for state machines, work across `await`, restart durability, and Git/GitHub semantics also mean more of those cases are raised together in the first round, not one per round.
+
+**Automated Reviewer.** CodeRabbit, Copilot, and Codex read the repository's guidance when they review a pull request. Today CodeRabbit blocks approval on Minor findings exactly as it does on Major ones, and none of the three finds a written rule for the runtime defect classes that produce most Major findings. With this RFC all three read one shared set of rules that covers those defect classes, and CodeRabbit's behaviour settings start from defaults. A setting meant for one reviewer does nothing in a repository that does not use that reviewer. Smithy's own implementation and review sub-agents will later read the same guidance, but making them consume it is a separate effort.
+
+## Proposal
+<!-- audience: reviewer; mode: explanation; length: 3-6 paragraphs; diagram: recommended; examples: recommended -->
+
+Smithy treats review guidance as three kinds of content, and each kind has its own owner and lifecycle. The first is the **Smithy-owned baseline** that spec 014 already defines: the `smithy.*` instruction files, the `smithy-*` review skills, the marked block in `AGENTS.md`, and the owned `knowledge_base` entries in `.coderabbit.yaml`. `smithy init` installs it, `update` keeps it in sync, and `uninit` removes it. The second is **behaviour defaults**: reviewer settings such as CodeRabbit's `reviews.auto_approvals.min_blocking_severity: major`. Smithy writes such a key once, and from then on the key belongs to the repository. `update` never rewrites it, and `uninit` counts it as Smithy's, when deciding whether the whole file can go, only while it still holds the value Smithy wrote. The third is **repository-owned rules**, which the operator adopts from a catalogue of rule archetypes through the `smithy.setup` skill. Smithy writes such a rule once, at the operator's request, and never touches it again. A fourth piece owns no content: a staleness report reads what Smithy recorded about the second and third kinds and tells the operator when either has fallen behind.
+
+```mermaid
+flowchart TB
+  subgraph Smithy["Smithy owns · init installs, update syncs, uninit removes"]
+    B["Baseline<br/>smithy.* instructions, smithy-* skills,<br/>AGENTS.md block, owned knowledge_base entries"]
+  end
+  subgraph Once["Smithy writes once · repository owns after"]
+    D["Behaviour defaults<br/>e.g. min_blocking_severity: major"]
+  end
+  subgraph Repo["Repository owns · written on operator request"]
+    R["Adapted rules<br/>from archetypes, each with a provenance marker"]
+  end
+  L[("Manifest ledger<br/>each inserted key + value")]
+  S["Staleness report<br/>update and setup-skill check<br/>report only, writes nothing"]
+  D -- "recorded in" --> L
+  L --> S
+  R -- "archetype id + version" --> S
+  S -. "recommended value changed" .-> D
+  S -. "newer archetype version, or edited locally" .-> R
+```
+
+Smithy writes behaviour defaults in only two situations. One is when `init` creates `.coderabbit.yaml` because the file is absent. The other is when the operator, running the setup skill on a repository that already has the file, accepts an offer to add a key. Spec 014's FR-011 promise holds unchanged: on an existing file, `init` and `update` leave every byte outside the owned entries alone. This RFC carries one small amendment to FR-012: a key written when the file is created counts as Smithy-written for `uninit` as long as it still holds its default value. A repository that never edited the key can therefore still have the file removed cleanly, and a key the operator changed stops it from being removed. `.coderabbit.yaml` sets `inheritance: true`, so a written key takes precedence over the same setting at the CodeRabbit app level. For that reason Smithy names every key it inserts in its output, states that the key now overrides any app- or organisation-level value, and says how to revert. A default ships only once a trial on real pull requests, together with a check against CodeRabbit's schema, shows the intended behaviour. For `min_blocking_severity`, that means CodeRabbit approves a head that still has open Minor threads. If the trial fails, the setting is offered as written advice and Smithy writes no key.
+
+Repository rules come from a guided interview. The setup skill reads the repository's code — for example, whether it has long-lived state with terminal states, async handlers that write after an `await`, or code that calls the GitHub API — and offers only the archetypes that apply. When the operator accepts one, the skill writes an adapted rule as an ordinary repository-owned instruction file, through the same path 014 already defines for extending repository rules. When no archetype applies, the skill writes nothing. Each adopted rule carries a short provenance marker: an HTML comment that records the archetype's id and version. The marker goes in a comment, not in frontmatter, so the reviewer-facing frontmatter contains no key that the receiving tool does not recognise, and its few characters count against the 4,000-character limit for an instruction file. This differs from the "review packs" that 014 leaves out of scope. A pack would be Smithy-owned content that `init` deploys, pins and upgrades. An archetype is a starting text that the repository copies, adapts, and then owns. Which archetypes make up the first catalogue, and which defect classes go into the baseline instead, is still open as specification debt.
+
+The staleness report closes the loop and never writes. `smithy update` and a check job in the setup skill compare what Smithy recorded with what it currently recommends. They report a default the repository still holds when its recommended value has since changed, and an adopted rule whose archetype has a newer version. An adopted rule whose text the operator has edited is reported as "edited locally", not as stale. Nothing is rewritten and no new CLI command is added. The operator decides what to do.
+
+The approval gain from behaviour defaults depends on a separate effort: changing how steward agents answer review feedback. CodeRabbit can approve with open Minor threads, but a steward that still fixes 94% of Minor findings still pushes, stales the approval, and starts another round. This RFC therefore measures its defaults by how many pull requests reach approval, not by how many findings are raised, and expects the full gain only once that separate effort changes how Minor findings are answered.
+
+## Design Considerations
+<!-- audience: reviewer; mode: explanation; length: 3-6 paragraphs; diagram: optional; examples: discouraged -->
+
+The main tension is between giving every repository good defaults and keeping 014's promise that Smithy never touches bytes it does not own. Writing defaults wherever they are missing on every `init` and `update` would reach more repositories sooner. It would also turn FR-011 from a rule into a rule with an exception, silently override app-level settings in every existing repository, and make "the operator removed this key on purpose" look the same as "the key was never offered". Limiting automatic writes to file creation, and making every other write an operator-accepted offer, keeps FR-011 whole: Smithy only ever changes an existing repository's settings with the operator's consent. The cost is that existing repositories pick up defaults only when someone runs the setup skill. The manifest ledger tells a removed key apart from one never offered, so the skill does not offer a declined key again.
+
+Once a default is written, it belongs to the repository. That follows the engraved pass-preservation rule: a later run must not silently undo a choice a person made. An `update` that rewrote defaults would revert operator overrides without asking. The cost is that a repository can keep holding a value Smithy no longer recommends, and the staleness report exists to cover that gap without giving up ownership. The same reasoning explains why drift is reported, never applied. Reports cost the operator some attention; automatic fixes would cost the repository's trust that its own files stay its own.
+
+The archetype catalogue has one canonical home: bundled reference files inside the `smithy.setup` skill. Its text loads only when the skill runs its rule-writing job, which keeps the catalogue out of every agent's always-loaded context, as the context-budget principle requires, and means no archetype exists twice in Smithy's source. An adopted rule is a copy, and that is intended: the repository has to adapt it to its own code, and the reviewers read the repository's file, not Smithy's. Because the copy leaves Smithy, archetype text has to pass the same portability check as baseline content and name no SmithyCLI paths, record ids, or issue numbers. Each adapted rule must also fit the 4,000-character instruction-file limit including its provenance marker, so the archetypes are written short and leave room for repository-specific additions.
+
+The provenance marker is placed in an HTML comment because frontmatter is read by Copilot and other tools, and the engraved metadata-fidelity rule forbids deployed frontmatter keys the receiving tool does not recognise. A comment survives copying, is invisible to reviewers, and is enough for the staleness report to recover the archetype id and version. Whether the deployers that write reviewer configuration need their own row in that invariant's ledger is a low-risk question for the work that implements the marker.
+
+Behaviour defaults are CodeRabbit-only for now, and every written setting must do nothing for a reviewer the repository does not use. A repository without CodeRabbit gets a file nothing else reads. Copilot approval stays a manual setup step. `auto_incremental_review` is evaluated, not shipped. Ignoring Smithy install and upgrade pull requests by title would have skipped the 119-finding review of a deployed snapshot, but it depends on a title convention that does not exist yet. That convention is open as specification debt, and this RFC does not assume one.
+
+## Decisions
+<!-- audience: reviewer; mode: explanation; length: 1-3 paragraphs; diagram: optional; examples: discouraged -->
+
+- **Spec 014 is adopted as the first milestone without change.** Its stories US2 (CodeRabbit registration), US5 (changing options through the setup skill) and US6 (extending repository rules) are the groundwork later work stands on; only US1 and US7 have tasks today, so those dependencies are named at story level rather than on the spec as a whole.
+- **Behaviour defaults are written automatically only when Smithy creates `.coderabbit.yaml`.** On an existing file the setup skill offers each key and writes it only when the operator accepts. This keeps 014's FR-011 promise whole and avoids silently overriding app-level settings, which a key in the file does under `inheritance: true`.
+- **A written default belongs to the repository.** `init` and `update` never rewrite it, following the engraved pass-preservation rule. The only change to 014 is a scoped FR-012 amendment: a create-time key counts as Smithy-written for `uninit` while it still holds its default value. The amendment has to land before tasks are cut for 014's US2.
+- **The manifest records every inserted key and its value.** That record is what lets `uninit` apply FR-012, lets the staleness report see a moved default, and keeps a key the operator removed from being offered again.
+- **A trial gates every default.** `min_blocking_severity: major` becomes a default only after five real pull requests and a schema check show CodeRabbit approving a head with open Minor threads. If it fails, the setting ships as written advice and no key is written. Success is measured in approvals reached, because the round count also depends on how steward agents answer findings.
+- **Defaults are CodeRabbit-only.** A repository without CodeRabbit gets an inert file; Copilot approvals stay manual; `auto_incremental_review` is evaluated, not shipped.
+- **Archetypes live once, in the setup skill's bundled references, and reach a repository through a codebase interview.** The skill offers only archetypes that apply, writes nothing otherwise, and writes each adopted rule as a repository-owned file through 014's FR-024 path. Archetypes are copied and adapted, never deployed or pinned, which keeps them distinct from 014's excluded review packs.
+- **Archetypes are versioned through an HTML-comment provenance marker, not frontmatter.** This keeps reviewer-facing frontmatter free of keys the target tool does not read (the engraved metadata-fidelity rule) and is budgeted against the 4,000-character instruction-file limit.
+- **Drift is reported, never applied, and adds no CLI command.** `smithy update` and a setup-skill check report moved defaults and newer archetype versions; a locally edited rule is reported as edited, not stale.
+- **Adoption into March and March-Private is exit evidence, not a milestone.** Work in those repositories cannot be a SmithyCLI slice. March replacing its hand copies (014 US4, SC-001) is evidence for the baseline; March-Private gaining a filled repository layer is evidence for guided rules.
+- **A linter is not built here.** An archetype may say which parts of its rule are mechanically checkable.
+
+## Specification Debt
+<!-- audience: reviewer; mode: reference; length: index table + 1-3 sentences per item; diagram: optional; examples: discouraged -->
+
+| ID | Title | Source Category | Impact | Confidence | Origin |
+|----|-------|-----------------|--------|------------|--------|
+| SD-001 | archetype-set-and-baseline-split | clarify:Scope | High | Medium | local |
+| SD-002 | ignore-title-keywords-convention | clarify:Constraints | Medium | Medium | local |
+| SD-003 | offer-path-ledger-write | plan-review:Logical gap | High | Low | local |
+
+### SD-001 — archetype-set-and-baseline-split
+
+Should the first catalogue ship four archetypes (state machines, work across `await`, restart durability, Git/GitHub semantics), deferring UI-async and failure masking because a March rule already covers the latter, or all six the handoff lists as the minimum? Separately, does the spec-failure cluster (undefined failure, retry or timeout behaviour, 18 Majors) go into the general `smithy.planning-artifacts` baseline, which reopens the "014 unchanged" promise, or become a seventh archetype?
+
+### SD-002 — ignore-title-keywords-convention
+
+Should this RFC define a title convention for Smithy install and upgrade pull requests, so `ignore_title_keywords` can ship as a default (one such pull request drew 119 findings), or should the key stay out until a convention exists elsewhere?
+
+### SD-003 — offer-path-ledger-write
+
+When the operator accepts a setup-skill offer on an existing `.coderabbit.yaml`, what records the inserted key in the manifest? Spec 014 FR-023 lets the skill change settings only through `smithy init` / `update`, and FR-011 stops those commands writing into an existing file. The choices are a CLI option that writes and records an accepted key (new CLI surface, and it touches FR-011's scope), a second amendment to 014 letting the skill append ledger entries, or recording nothing for offer-written keys (so a removed key can be offered again and the staleness report cannot see it).
+
+## Milestones
+<!-- audience: reviewer; mode: reference; length: tables only; diagram: optional; examples: discouraged -->
+
+### Milestone 1: Baseline Deployment and Setup Skill
+
+**Description**: Delivers spec 014 (`specs/2026-11-21-014-reviewer-baseline-deployment-and-setup-skill/`) without change. `smithy init`, `update` and `uninit` install, refresh and remove the Smithy-general baseline: the `smithy.*` instruction files, the `smithy-*` review skills, the marked block in `AGENTS.md`, and the owned `knowledge_base` entries in `.coderabbit.yaml`. The milestone also ships the `smithy.setup` skill. Later milestones build on three of its stories: US2 (CodeRabbit registration, FR-009 to FR-012), US5 (changing options through the setup skill) and US6 (extending repository rules, FR-024). The only change this RFC makes to the spec is a scoped FR-012 amendment, which Milestone 2 owns.
+
+**Success Criteria**:
+- Spec 014 SC-001 to SC-007 all pass.
+- Exit evidence: after one `smithy init` with the baseline on, Balexda/March's three hand-copied baseline files are byte-identical to the shipped baseline, with no manual copying (014 US4, SC-001).
+- Init, update and uninit on a repository that already has its own `.coderabbit.yaml` and `AGENTS.md` change zero bytes outside the owned entries and the marked block (SC-003).
+
+### Milestone 2: CodeRabbit Behaviour Defaults
+
+**Description**: Smithy ships CodeRabbit behaviour defaults, each with a stated value and a written reason. The first is `reviews.auto_approvals.min_blocking_severity: major`. A default ships only after a trial on five real pull requests and a check against CodeRabbit's schema show the intended behaviour; if the trial fails, the setting is offered as written advice and Smithy writes no key. Keys are written automatically only when `init` creates `.coderabbit.yaml`. On an existing file the setup skill offers each key and writes it only when the operator accepts, so FR-011 holds unchanged. Once written, a key belongs to the repository: `init` and `update` never rewrite it, and the operator overrides it or opts out by editing or removing it. The manifest records every inserted key and its value. That record lets `uninit` apply the amended FR-012, under which a create-time key counts as Smithy-written while it still holds its default value, and stops the skill from offering a key again once the operator has removed it. Smithy names every key it inserts, states that the key now overrides any app- or organisation-level value under `inheritance: true`, and says how to revert. Defaults are CodeRabbit-only and do nothing in a repository without CodeRabbit. `auto_incremental_review` is evaluated, not shipped; `ignore_title_keywords` stays out unless SD-002 is resolved in its favour. The trial and the choice of keys can start before Milestone 1 completes. The FR-012 amendment must land before tasks are cut for 014 US2; the create-time write waits on 014 US2, and the setup-skill offer waits on 014 US5.
+
+**Success Criteria**:
+- A written trial verdict, covering five pull requests and the schema check, is recorded before `min_blocking_severity: major` ships. A passing verdict shows CodeRabbit approving a head with at least one open Minor thread.
+- If the trial fails, the setting ships as advice only, and zero `.coderabbit.yaml` files gain the key.
+- The FR-012 amendment is merged into spec 014 before any task is cut for US2.
+- On a repository with no `.coderabbit.yaml`, `init` writes each default key exactly once. Running `init` or `update` again afterwards leaves those keys unchanged, including keys the operator has edited.
+- On a repository with an existing `.coderabbit.yaml`, `init` and `update` change zero bytes outside the owned entries. A key appears only after the operator accepts the setup skill's offer.
+- For every inserted key, the command's output names the key, states that it overrides app- and organisation-level values, and gives the revert step.
+- The manifest records each inserted key and its value. `uninit` deletes a created file whose keys all still hold their default values, and keeps a file in which any key was changed.
+- The setup skill does not offer a key again once the operator has removed it.
+- In a repository without CodeRabbit, the Smithy-written settings change nothing in how Copilot or Codex behave.
+- Success is reported as the number of pull requests that reach approval, not as the number of findings raised.
+
+### Milestone 3: Guided Repository Rules
+
+**Description**: A catalogue of rule archetypes lives once, as bundled reference files in the `smithy.setup` skill. Each archetype names the defect class it targets. The skill's rule-writing job reads the repository's code, offers only the archetypes that apply, and writes each accepted archetype as an adapted, repository-owned instruction file through 014's FR-024 path. When no archetype applies, it writes nothing. Each adopted rule carries an HTML-comment provenance marker that records the archetype's id and version, not a frontmatter key. Archetypes are copied and adapted, never deployed or pinned, which keeps them distinct from 014's excluded review packs. SD-001 decides the first archetype set and whether the spec-failure cluster goes into the baseline or becomes an archetype. The archetype text can be written before Milestone 1 completes; the interview and the write path wait on 014 US6 (FR-024).
+
+**Success Criteria**:
+- Every archetype in the catalogue chosen under SD-001 exists exactly once in Smithy's source, inside the `smithy.setup` skill's bundled references, and names its target defect class.
+- The FR-020 portability check passes against all archetype source text.
+- Every adapted rule passes the FR-019 shape rules on the first attempt and fits the 4,000-character instruction-file limit including its provenance marker.
+- Every adopted rule's provenance marker is an HTML comment holding the archetype id and version, and its frontmatter contains no key the receiving tool does not recognise.
+- Adopting a rule changes zero bytes of any baseline-owned file, the marked `AGENTS.md` block, or the owned `.coderabbit.yaml` entries.
+- On a fixture whose code matches no archetype, the rule-writing job writes zero files.
+- Exit evidence: Balexda/March-Private goes from having no review guidance to a filled repository layer that holds at least one adopted rule.
+
+### Milestone 4: Staleness Signals
+
+**Description**: `smithy update` and a check job in the `smithy.setup` skill compare what Smithy recorded with what it currently recommends. They report two kinds of drift. One is a default the repository still holds whose recommended value has since changed, read from Milestone 2's manifest record. The other is an adopted rule whose source archetype has a newer version, read from Milestone 3's provenance marker. A rule whose text the operator has edited is reported as "edited locally", not as stale. Both reports change nothing in the repository and add no new CLI command. The operator decides what to do.
+
+**Success Criteria**:
+- On a planted fixture with one moved default, one rule from an archetype that has a newer version, and one locally edited rule, both `smithy update` and the setup-skill check report exactly those three cases, each classified correctly.
+- Running either report changes zero bytes in the repository.
+- A default the operator has already changed away from Smithy's value is not reported as a moved default.
+- The CLI registers no command it did not register before this milestone.
+
+## Dependency Order
+<!-- audience: builder+ai-input; mode: reference; length: tables only; diagram: optional; examples: discouraged -->
+
+Recommended implementation sequence:
+
+| ID | Title | Depends On | Artifact |
+|----|-------|------------|----------|
+| M1 | Baseline Deployment and Setup Skill | — | specs/2026-11-21-014-reviewer-baseline-deployment-and-setup-skill/ |
+| M2 | CodeRabbit Behaviour Defaults | M1 | — |
+| M3 | Guided Repository Rules | M1 | — |
+| M4 | Staleness Signals | M2, M3 | — |
