@@ -44,8 +44,9 @@ reasoning, not data.
   in March.
 - One refinement to C1/R1 came out of discussion: CodeRabbit's threshold is by
   severity only, so a count-based rule ("defer one or two Minors on an
-  approved head, fix three or more") belongs in March's merge policy. Of the
-  94 review rounds with no Major finding, 62 had one finding, 17 had two, and
+  approved head, fix three or more") belongs in March's merge policy. A
+  separate recount of inline findings per round found 94 rounds with no Major
+  finding (the report's own count is 92): 62 had one finding, 17 had two, and
   9 had more than three.
 
 ## 1. Bottom line
