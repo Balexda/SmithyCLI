@@ -134,7 +134,7 @@ Should this RFC define a title convention for Smithy install and upgrade pull re
 
 When the operator accepts a setup-skill offer on an existing `.coderabbit.yaml`, what records the inserted key in the manifest? Spec 014 FR-023 lets the skill change settings only through `smithy init` / `update`, and FR-011 stops those commands writing into an existing file. The record itself is required (Goals and Decisions); the open choice is which mechanism writes it: a CLI option that writes an accepted key and records it in one step (new CLI surface, and it touches FR-011's scope), or a second amendment to 014 letting the skill append ledger entries alongside its own edit.
 
-**Recommendation:** The CLI option, because it keeps the manifest written only by the CLI, which is the reason FR-023 exists, and keeps the write and its record atomic. The choice stays open on the option's name and shape, which the Milestone 2 spec settles.
+**Recommendation:** The CLI option, because it keeps the manifest written only by the CLI, which is the reason FR-023 exists, and keeps the write and its record atomic. The choice stays open because it trades one product surface for another, and that trade is the operator's to make: the CLI option adds a user-visible flag to `smithy init` that every repository's documentation and help text then carry, while the amendment keeps the CLI unchanged at the cost of a second writer to the manifest. The option's name and shape follow from that pick and are settled in the Milestone 2 spec.
 
 ## Milestones
 <!-- audience: reviewer; mode: reference; length: tables only; diagram: optional; examples: discouraged -->
