@@ -138,6 +138,7 @@ matter most:
 ```bash
 npm run build        # Build with tsup
 npm run typecheck    # Type-check without emitting
+npm run lint         # Static analysis (Biome, defect rules only)
 npm test             # Run all tests
 ```
 

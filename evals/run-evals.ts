@@ -256,7 +256,7 @@ console.log('');
 const results: EvalResult[] = [];
 
 for (const scenario of finalScenarios) {
-  let effectiveFixtureDir;
+  let effectiveFixtureDir: ReturnType<typeof resolveFixtureDir>;
   try {
     effectiveFixtureDir = resolveFixtureDir(scenario, fixtureDir, canonicalFixtureRoot);
   } catch (err) {
@@ -278,7 +278,7 @@ for (const scenario of finalScenarios) {
   );
   console.log('');
 
-  let output;
+  let output: Awaited<ReturnType<typeof runScenario>>;
   try {
     output = await runScenario(scenario, effectiveFixtureDir, agent);
   } catch (err) {

@@ -10,9 +10,10 @@ excludeAgent: "code-review"
    ```bash
    npm run build
    npm run typecheck
+   npm run lint
    npm test
    ```
-2. If any command fails, stop, repair the failure, and run all three again.
+2. If any command fails, stop, repair the failure, and run all of them again.
    Do not proceed until they pass.
 3. Open the pull request as a **Draft**. Remove "Draft" only when validation
    passes locally and in CI.
