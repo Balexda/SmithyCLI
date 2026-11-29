@@ -92,7 +92,7 @@ The archetype catalogue has one canonical home: bundled reference files inside t
 
 The provenance marker is placed in an HTML comment because frontmatter is read by Copilot and other tools, and the engraved metadata-fidelity rule forbids deployed frontmatter keys the receiving tool does not recognise. A comment survives copying, is invisible to reviewers, and is enough for the staleness report to recover the archetype id and version and to tell an edited rule from an untouched one by its digest. Whether the deployers that write reviewer configuration need their own row in that invariant's ledger is a low-risk question for the work that implements the marker.
 
-Behaviour defaults are CodeRabbit-only for now, and every written setting must do nothing for a reviewer the repository does not use. A repository without CodeRabbit gets a file nothing else reads. Copilot approval stays a manual setup step. `auto_incremental_review` is evaluated, not shipped. Ignoring Smithy install and upgrade pull requests by title would have skipped the 119-finding review of a deployed snapshot, but it depends on a title convention that does not exist yet. That convention is open as specification debt, and this RFC does not assume one.
+Behaviour defaults are CodeRabbit-only for now, and every written setting must do nothing for a reviewer the repository does not use. A repository without CodeRabbit gets a file nothing else reads. Copilot approval stays a manual setup step. `auto_incremental_review` is evaluated, not shipped. Ignoring Smithy install and upgrade pull requests by title would have skipped the 119-finding review of a deployed snapshot, but it depends on a title convention that does not exist yet. This RFC leaves the key out (resolved SD-002), and the offer path can add it later once a convention exists.
 
 ## Decisions
 <!-- audience: reviewer; mode: explanation; length: 1-3 paragraphs; diagram: optional; examples: discouraged -->
@@ -114,15 +114,8 @@ Behaviour defaults are CodeRabbit-only for now, and every written setting must d
 
 | ID | Title | Source Category | Impact | Confidence | Origin |
 |----|-------|-----------------|--------|------------|--------|
-| SD-002 | ignore-title-keywords-convention | clarify:Constraints | Medium | Medium | local |
 | SD-003 | offer-path-ledger-write | plan-review:Logical gap | High | Low | local |
 | SD-004 | spec-failure-cluster-placement | clarify:Scope | High | Medium | local |
-
-### SD-002 — ignore-title-keywords-convention
-
-Should this RFC define a title convention for Smithy install and upgrade pull requests, so `ignore_title_keywords` can ship as a default (one such pull request drew 119 findings), or should the key stay out until a convention exists elsewhere?
-
-**Recommendation:** Keep the key out of this RFC. Ignoring by title also hides a snapshot pull request's real drift from reviewers, and a convention belongs with whatever opens those pull requests. The choice stays open because the setup skill's offer path can add the key to existing files later, once a convention exists.
 
 ### SD-003 — offer-path-ledger-write
 
@@ -144,6 +137,12 @@ Does the spec-failure cluster (specs that leave failure, retry or timeout behavi
 
 **Answer:** Four, decided by the operator on the pull request on 2026-11-29: start simple, look for immediate gain, and expand the catalogue over time. UI-async and failure masking are candidates for later catalogue versions. The spec-failure placement question was split out unanswered as SD-004.
 
+#### SD-002 — ignore-title-keywords-convention
+
+**Question:** Should this RFC define a title convention for Smithy install and upgrade pull requests, so `ignore_title_keywords` can ship as a default (one such pull request drew 119 findings), or should the key stay out until a convention exists elsewhere?
+
+**Answer:** Keep the key out, decided by the operator on the pull request on 2026-11-29, accepting the recommendation. Ignoring by title would also hide a snapshot pull request's real drift from reviewers, and a convention belongs with whatever opens those pull requests. The setup skill's offer path can add the key to existing files later, once one exists.
+
 ## Milestones
 <!-- audience: reviewer; mode: reference; length: tables only; diagram: optional; examples: discouraged -->
 
@@ -159,7 +158,7 @@ Does the spec-failure cluster (specs that leave failure, retry or timeout behavi
 
 ### Milestone 2: CodeRabbit Behaviour Defaults
 
-**Description**: Smithy ships CodeRabbit behaviour defaults, each with a stated value and a written reason. The first is `reviews.auto_approvals.min_blocking_severity: major`. A default ships only after a trial on five real pull requests and a check against CodeRabbit's schema show the intended behaviour; if the trial fails, the setting is offered as written advice and Smithy writes no key. Keys are written automatically only when `init` creates `.coderabbit.yaml`. On an existing file the setup skill offers each key and writes it only when the operator accepts, so FR-011 holds for every ordinary run. Once written, a key belongs to the repository: `init` and `update` never rewrite it, and the operator overrides it or opts out by editing or removing it. The manifest records every inserted key and its value. That record lets `uninit` apply FR-012 as Milestone 1 amended it, under which a create-time key counts as Smithy-written while it still holds its default value, and stops the skill from offering a key again once the operator has removed it. Smithy names every key it inserts, states that the key now overrides any app- or organisation-level value under `inheritance: true`, and says how to revert. Defaults are CodeRabbit-only and do nothing in a repository without CodeRabbit. `auto_incremental_review` is evaluated, not shipped; `ignore_title_keywords` stays out unless SD-002 is resolved in its favour. The trial and the choice of keys can start before Milestone 1 completes. The create-time write waits on 014 US2, and the setup-skill offer waits on 014 US5.
+**Description**: Smithy ships CodeRabbit behaviour defaults, each with a stated value and a written reason. The first is `reviews.auto_approvals.min_blocking_severity: major`. A default ships only after a trial on five real pull requests and a check against CodeRabbit's schema show the intended behaviour; if the trial fails, the setting is offered as written advice and Smithy writes no key. Keys are written automatically only when `init` creates `.coderabbit.yaml`. On an existing file the setup skill offers each key and writes it only when the operator accepts, so FR-011 holds for every ordinary run. Once written, a key belongs to the repository: `init` and `update` never rewrite it, and the operator overrides it or opts out by editing or removing it. The manifest records every inserted key and its value. That record lets `uninit` apply FR-012 as Milestone 1 amended it, under which a create-time key counts as Smithy-written while it still holds its default value, and stops the skill from offering a key again once the operator has removed it. Smithy names every key it inserts, states that the key now overrides any app- or organisation-level value under `inheritance: true`, and says how to revert. Defaults are CodeRabbit-only and do nothing in a repository without CodeRabbit. `auto_incremental_review` is evaluated, not shipped; `ignore_title_keywords` stays out of this RFC (resolved SD-002). The trial and the choice of keys can start before Milestone 1 completes. The create-time write waits on 014 US2, and the setup-skill offer waits on 014 US5.
 
 **Success Criteria**:
 - A written trial verdict, covering five pull requests and the schema check, is recorded before `min_blocking_severity: major` ships. A passing verdict shows CodeRabbit approving a head with at least one open Minor thread.
