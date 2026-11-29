@@ -65,11 +65,12 @@ flowchart TD
     TR -- "outside the boundary" --> RES
     TR -- "fix" --> SZ{Size of the work}
     SZ -- "one root cause,<br/>mechanical change" --> LP["Light path:<br/>fix in the main session"]
-    SZ -- "more than one root cause,<br/>or not mechanical" --> HP["Heavy path: shared implement,<br/>self-review of the fix diff, doc-drift check"]
+    SZ -- "more than one root cause,<br/>or not mechanical" --> HP["Heavy path: shared implement,<br/>doc-drift check, and self-review of the fix diff<br/>once the reviewer reads repository rules"]
     LP --> RC["One commit per root cause,<br/>every site in the boundary,<br/>docs that describe it in the same commit"]
     HP --> RC
     RC --> BC{"Final diff inside<br/>the boundary?"}
     BC -- no --> ST["Stop: nothing pushed,<br/>reported in the result"]
+    ST --> RES
     BC -- yes --> PU[One push for the run]
     PU --> RP["Replies on each thread or comment;<br/>follow-up issue for each deferral,<br/>found before created"]
     RP --> RES["Structured result:<br/>per item and overall condition"]
