@@ -115,8 +115,7 @@ Behaviour defaults are CodeRabbit-only for now, and every written setting must d
 ## Specification Debt
 <!-- audience: reviewer; mode: reference; length: index table + 1-3 sentences per item; diagram: optional; examples: discouraged -->
 
-| ID | Title | Source Category | Impact | Confidence | Origin |
-|----|-------|-----------------|--------|------------|--------|
+_No open items. Every item recorded for this RFC has been resolved, as listed below._
 
 ### Resolved
 
