@@ -236,7 +236,7 @@ Recommended implementation sequence:
 
 | ID | Title | Depends On | Artifact |
 |----|-------|------------|----------|
-| M1 | Review Intake and the Fix Contract | — | — |
+| M1 | Review Intake and the Fix Contract | — | docs/rfcs/2026-004-fix-parity/01-review-intake-and-the-fix-contract.features.md |
 | M2 | Triage and Dispositions | M1 | — |
 | M3 | Root-Cause Fixing Within a Checked Boundary | — | — |
 | M4 | Fix on the Shared Implementation Procedure | M2, M3 | — |
