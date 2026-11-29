@@ -206,7 +206,7 @@ Recommended implementation sequence:
 
 | ID | Title | Depends On | Artifact |
 |----|-------|------------|----------|
-| M1 | Built-in failure-mode categories | — | — |
+| M1 | Built-in failure-mode categories | — | docs/rfcs/2026-004-repo-review-guidance/01-built-in-failure-mode-categories.features.md |
 | M2 | Guidance resolution contract and `smithy guidance` CLI | — | — |
 | M3 | Facets consume resolved guidance | M2 | — |
 | M4 | Deterministic check discovery in forge validation | — | — |
