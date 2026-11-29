@@ -175,8 +175,8 @@ file at deploy time (FR-010). The create-time file also includes any behaviour d
 | no `knowledge_base` key | Add the mapping; other keys untouched | |
 | unparseable YAML | File unchanged; report | FR-011. |
 | `filePatterns` not a block sequence | File unchanged; report | FR-011. |
-| uninit, only Smithy-written keys remain | Delete file | A create-time default qualifies only while it holds the inserted value (FR-012). |
-| uninit, a create-time default was changed | Keep file and preserve the changed value | Remove the owned entries (FR-011 and FR-012). |
+| uninit, only Smithy-written keys remain | Delete file | A recorded default, whether written at creation or inserted by the Milestone 2 command, qualifies only while it holds the value Smithy wrote (FR-012). |
+| uninit, a recorded default was changed | Keep file and preserve the changed value | Remove the owned entries (FR-011 and FR-012). |
 
 ### C5: Shape rule check
 
