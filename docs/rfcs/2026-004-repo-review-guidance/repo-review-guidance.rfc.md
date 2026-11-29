@@ -26,7 +26,7 @@ This matters now because the steward agents that drive these review loops alread
 - **Self-review enforces the rules before the pull request opens.** The implementation-review facet checks the diff against the matching rules and reports each violation with the rule quoted and its file named. It skips instruction files that the repository has excluded from code review.
 - **Callers pass the guidance through.** Forge resolves guidance twice per slice: in planned-paths mode before implementation and in diff mode before self-review, and hands each result to the matching facet. Strike and fix pass guidance through the same way.
 - **Smithy reviews for failure modes no one has written a rule for.** Implementation review checks state and concurrency against four concrete predicates: a transition out of a terminal state, check-then-act across an `await`, an in-flight result overwriting a newer one, and in-memory state that is not rebuilt after a restart. Plan review and the cut refine checklist both check failure and retry coverage from one shared definition. For every slice that adds a request, write, wait or state change, they confirm that behaviour is defined on failure, timeout, retry and duplicate delivery, and that a slice defining a state machine includes a transition table.
-- **Forge runs the repository's own checks.** When a repository declares a lint or check command, forge validation runs it, and only that command. The command is found through documented discovery rather than hard-coded. When none is declared, forge warns and carries on.
+- **Forge runs the repository's own checks.** When a repository declares a lint or check command, forge validation runs it, and only that command. The command is found in the repository's existing agent-facing documentation rather than hard-coded. When none is declared, forge warns and carries on.
 - **The repository stays the only source of its rules.** Facets load rule text from the repository's own files and are scoped to the paths a change touches. Smithy prompts hold no copy of any repository's rules, and read-only facets stay read-only.
 
 ## Out of Scope
@@ -35,7 +35,7 @@ This matters now because the steward agents that drive these review loops alread
 - Deploying baseline review guidance into repositories, or helping a repository write its rules. This RFC uses whatever guidance a repository already has.
 - Redesigning the fix command. Fix only becomes a caller that passes resolved guidance through.
 - Following pointers from instruction files to review skills (for example `.github/skills/*/SKILL.md`). Those skills are not read as guidance sources.
-- Using `.coderabbit.yaml` inline `path_instructions`, `CLAUDE.md`, or `.claude/rules/` as guidance sources.
+- Using `.coderabbit.yaml` inline `path_instructions`, `CLAUDE.md`, or `.claude/rules/` as sources of review rules. (Forge's check-command discovery does read `CLAUDE.md` and agent rule files, but only to find the check command.)
 - Letting the planning facets (plan, slice, clarify) or plan review consume repository guidance. Plan review gains only the built-in failure and retry coverage check.
 - Engineering work on the Codex agent TOML generator. The escaping defect is already fixed and parse-tested in source. Consuming repositories fix it by upgrading, so only an upgrade note remains.
 - A guidance graph keyed by rule ID, or a loop that feeds review findings back into rules.
@@ -96,7 +96,7 @@ The built-in categories cover failure modes that no repository has written down.
 
 **Portability and version skew.** Deployed snippets and categories must work in any repository. They name guidance conventions generically and conditionally ("if the repository has path-scoped instruction files"), never this repository's files (INV-2). The resolver ships in the same release as the prompts that call it, but a consuming repository can still run an older CLI. For that reason a missing subcommand, an unknown flag or a non-zero exit is treated as "no guidance available": the caller proceeds without guidance and says so. A required test asserts that nothing guidance-related changes when no guidance exists; the built-in failure-mode checks still apply.
 
-**Choices left open.** Two choices change what gets built and are recorded as specification debt rather than settled here. SD-002: whether `smithy-maid` and `smithy-scout` consume guidance in v1. SD-004: where a repository declares its lint or check command. Two earlier choices are resolved. SD-001: rule-violation findings use the existing kind × severity table, so there is one severity scale. SD-003: forge runs only explicitly declared check commands, with no `package.json` fallback, and warns when none is declared.
+**Choices left open.** One choice that changes what gets built is recorded as specification debt rather than settled here. SD-002: whether `smithy-maid` and `smithy-scout` consume guidance in v1. Three earlier choices are resolved. SD-001: rule-violation findings use the existing kind × severity table, so there is one severity scale. SD-003: forge runs only explicitly declared check commands, with no `package.json` fallback, and warns when none is declared. SD-004: forge finds that command in the repository's existing agent-facing documentation, not in a Smithy-specific declaration.
 
 ## Decisions
 <!-- audience: reviewer; mode: explanation; length: 1-3 paragraphs; diagram: optional; examples: discouraged -->
@@ -108,7 +108,7 @@ The built-in categories cover failure modes that no repository has written down.
 - **The built-in failure-mode categories do not depend on the resolver.** State and concurrency, and failure and retry coverage, target clusters that no repository has written a rule for, so they can ship first. Failure and retry coverage is defined once and shared by plan review and the cut refine checklist.
 - **The measurable target is first-round Major findings per forge pull request.** The baseline is about 1.44 (4.0 findings at 36% Major), and the target is 0.72 or fewer over at least 20 forge pull requests. Because many changes land in those repositories at once, the figure is reported, not gated. The gate is an evaluation fixture: a planted instruction file and a planted violation, which implementation review must flag with the rule quoted.
 - **The Codex agent TOML item becomes an upgrade note.** The escaping defect was fixed in the generator and is covered by a parse test. A fresh deployment from current source produces agent files that all parse. Only deployments rendered by older versions fail, and `smithy update` repairs them.
-- **Skill pointers and other guidance sources wait for a later RFC.** The resolver does not follow prose links from instruction files into review skills, because those links cannot be resolved deterministically. It also does not read `.coderabbit.yaml` inline instructions, `CLAUDE.md` or `.claude/rules/`. The host agent already loads `CLAUDE.md`, and inline reviewer configuration would become a second copy of the rule text.
+- **Skill pointers and other guidance sources wait for a later RFC.** The resolver does not follow prose links from instruction files into review skills, because those links cannot be resolved deterministically. It also does not read `.coderabbit.yaml` inline instructions, `CLAUDE.md` or `.claude/rules/` as sources of review rules; forge's check-command discovery reads the last two only to find the check command. The host agent already loads `CLAUDE.md`, and inline reviewer configuration would become a second copy of the rule text.
 
 ## Specification Debt
 <!-- audience: reviewer; mode: reference; length: index table + 1-3 sentences per item; diagram: optional; examples: discouraged -->
@@ -116,19 +116,12 @@ The built-in categories cover failure modes that no repository has written down.
 | ID | Title | Source Category | Impact | Confidence | Origin |
 |----|-------|-----------------|--------|------------|--------|
 | SD-002 | maid-scout-guidance-in-v1 | clarify:Scope | Medium | Medium | local |
-| SD-004 | check-command-declaration-surface | plan-review:Logical gap | High | Low | local |
 
 ### SD-002 — maid-scout-guidance-in-v1
 
 Should smithy-maid and smithy-scout also read resolved guidance in this RFC, as the original proposal for this RFC suggested, so they can catch documentation and pattern drift? The alternative limits consumption to the implementation and implementation-review facets and leaves maid, scout and plan review as they are. The analysis offers no evidence for drift findings, but the original framing covers every facet. The pick changes what the consumption work touches and tests.
 
 **Recommendation:** Limit consumption to the implementation and implementation-review facets. The evidence is about forge pull requests, and each added consumer costs context before any value is shown. Not settled because the original proposal explicitly named maid and scout, and weighing the breadth of the RFC's thesis against the narrower evidence is a call for its author.
-
-### SD-004 — check-command-declaration-surface
-
-Where does a repository declare the lint or check command that forge's discovery runs first? The candidates are a named section or line in the agent guide, found through `smithy guidance`; a frontmatter key on instruction files; or a Smithy-side configuration entry. No convention exists today, and the resolver as proposed returns no command field. The first two would make the check-discovery work depend on the resolver, which the dependency table currently does not show.
-
-**Recommendation:** A named section in the agent guide, reported by `smithy guidance`. That gives one discovery surface that external reviewers can read too, at the cost of making the check-discovery work depend on the resolver. Not settled because it creates a new convention that repositories must adopt, and that convention belongs with the separate work on baseline guidance for repositories.
 
 ### Resolved
 
@@ -143,6 +136,12 @@ Where does a repository declare the lint or check command that forge's discovery
 **Question:** When a repository declares no lint or check command, should forge's discovery fall back to its `package.json` `lint*` and `check*` scripts, or run only an explicitly declared command?
 
 **Answer:** Run only explicitly declared commands, with no `package.json` fallback. When no command is declared, forge validation reports a warning that the repository declares no lint or check command, and continues. Decided by the RFC author on the pull request review, 2026-11-29.
+
+#### SD-004 — check-command-declaration-surface
+
+**Question:** Where does a repository declare the lint or check command that forge's discovery runs: a named section in the agent guide reported by `smithy guidance`, a frontmatter key on instruction files, or a Smithy-side configuration entry?
+
+**Answer:** None of those. Smithy stores no declaration and adds no new convention. A repository that has a linter is expected to tell agents about it in the documentation agents already read, so forge finds the command there: the agent guide (`AGENTS.md`), the running agent's own instruction file (`CLAUDE.md` when running Claude), `CONTRIBUTING.md`, the root `README.md`, and the running agent's rule files (`.claude/rules/` for Claude, or the equivalent for another agent). Discovery reads these files directly, not through `smithy guidance`, so the check-discovery work does not depend on the resolver. These files are a source for the check command only; the resolver still does not treat `CLAUDE.md` or agent rule files as sources of review rules. Decided by the RFC author on the pull request review, 2026-11-29.
 
 ## Milestones
 <!-- audience: reviewer; mode: reference; length: tables only; diagram: optional; examples: discouraged -->
@@ -191,11 +190,11 @@ Where does a repository declare the lint or check command that forge's discovery
 
 ### Milestone 4: Deterministic check discovery in forge validation
 
-**Description**: Forge validation runs a repository's own lint or check command, found through documented discovery rather than a hard-coded command. Discovery extends forge's existing Lint validation step. It first looks for an explicitly declared command, wherever SD-004 settles that declaration lives, and runs only that command. There is no fallback to `package.json` scripts (SD-003, resolved). When no command is declared, forge reports a warning and runs nothing. This milestone also ships the release and upgrade note for the Codex agent TOML parse defect. The generator is already fixed and parse-tested, so consuming repositories resolve the defect by running `smithy update` on 0.5.16 or later.
+**Description**: Forge validation runs a repository's own lint or check command, found through documented discovery rather than a hard-coded command. Discovery extends forge's existing Lint validation step. It looks for a command the repository names in its existing agent-facing documentation: the agent guide, the running agent's own instruction file, `CONTRIBUTING.md`, the root `README.md` and the running agent's rule files (SD-004, resolved). It runs only that command. Discovery reads those files directly, not through `smithy guidance`, so this milestone does not depend on the resolver. There is no fallback to `package.json` scripts (SD-003, resolved). When no command is declared, forge reports a warning and runs nothing. This milestone also ships the release and upgrade note for the Codex agent TOML parse defect. The generator is already fixed and parse-tested, so consuming repositories resolve the defect by running `smithy update` on 0.5.16 or later.
 
 **Success Criteria**:
-- Forge's Lint validation step documents one discovery order. The order begins with an explicitly declared command, on the surface SD-004 chooses, and ends with "nothing declared: warn and run nothing". It has no `package.json` fallback.
-- When a check command is declared on the surface SD-004 chooses, forge validation runs it and reports its result. A fixture test that declares the command on that surface confirms this.
+- Forge's Lint validation step documents one discovery order. The order begins with a command named in the repository's agent-facing documentation, as SD-004 resolved, and ends with "nothing declared: warn and run nothing". It has no `package.json` fallback.
+- When the repository's agent-facing documentation names a check command, forge validation runs it and reports its result. A fixture test that names the command in one of those files confirms this.
 - When no command is declared, forge validation reports a warning that the repository declares no lint or check command, and continues. A test confirms this.
 - Discovery names no specific repository, language or toolchain. The template-portability lint passes.
 - The release notes carry an upgrade note telling consuming repositories that `.codex/agents/*.toml` files rendered by 0.5.15 fail to parse, and that `smithy update` on 0.5.16 or later fixes them.
