@@ -96,7 +96,7 @@ The built-in categories cover failure modes that no repository has written down.
 
 **Portability and version skew.** Deployed snippets and categories must work in any repository. They name guidance conventions generically and conditionally ("if the repository has path-scoped instruction files"), never this repository's files (INV-2). The resolver ships in the same release as the prompts that call it, but a consuming repository can still run an older CLI. For that reason a missing subcommand, an unknown flag or a non-zero exit is treated as "no guidance available": the caller proceeds without guidance and says so. A required test asserts that nothing guidance-related changes when no guidance exists; the built-in failure-mode checks still apply.
 
-**Choices left open.** Four choices change what gets built and are recorded as specification debt rather than settled here. SD-001: whether a repository-rule violation carries a fixed "at least Important" floor, or routes through the existing kind × severity table and is raised only when the rule marks itself blocking. SD-002: whether `smithy-maid` and `smithy-scout` consume guidance in v1. SD-003: whether lint discovery falls back to `package.json` `lint*`/`check*` scripts when no command is declared. SD-004: where a repository declares that command.
+**Choices left open.** Three choices change what gets built and are recorded as specification debt rather than settled here. (SD-001, on rule-violation severity, is resolved: findings use the existing kind × severity table, so there is one severity scale.) SD-002: whether `smithy-maid` and `smithy-scout` consume guidance in v1. SD-003: whether lint discovery falls back to `package.json` `lint*`/`check*` scripts when no command is declared. SD-004: where a repository declares that command.
 
 ## Decisions
 <!-- audience: reviewer; mode: explanation; length: 1-3 paragraphs; diagram: optional; examples: discouraged -->
@@ -115,16 +115,9 @@ The built-in categories cover failure modes that no repository has written down.
 
 | ID | Title | Source Category | Impact | Confidence | Origin |
 |----|-------|-----------------|--------|------------|--------|
-| SD-001 | rule-violation-severity-floor | clarify:Constraints | High | Medium | local |
 | SD-002 | maid-scout-guidance-in-v1 | clarify:Scope | Medium | Medium | local |
 | SD-003 | lint-discovery-package-json-fallback | clarify:Risks | Medium | Medium | local |
 | SD-004 | check-command-declaration-surface | plan-review:Logical gap | High | Low | local |
-
-### SD-001 — rule-violation-severity-floor
-
-Should a repository-rule violation that implementation review finds carry a fixed floor of at least Important, as the original proposal for this RFC suggested? The alternative routes it through the existing review protocol's kind, severity and confidence table, and raises severity only when the rule marks itself as blocking. A floor guarantees that a written rule blocks the pull request. Routing avoids forking the shared severity scale and avoids adding change-requesting rounds, given that 92 of 183 such rounds held no Major.
-
-**Recommendation:** Route through the existing table, and raise severity only when the rule marks itself as blocking. This keeps one severity scale and does not add the Minor-only change requests the data shows are already the biggest source of extra rounds. Not settled because whether every written rule should block a pull request is a policy call for the repository maintainers whose rules these are.
 
 ### SD-002 — maid-scout-guidance-in-v1
 
@@ -143,6 +136,14 @@ When a repository declares no lint or check command, should forge's discovery fa
 Where does a repository declare the lint or check command that forge's discovery runs first? The candidates are a named section or line in the agent guide, found through `smithy guidance`; a frontmatter key on instruction files; or a Smithy-side configuration entry. No convention exists today, and the resolver as proposed returns no command field. The first two would make the check-discovery work depend on the resolver, which the dependency table currently does not show.
 
 **Recommendation:** A named section in the agent guide, reported by `smithy guidance`. That gives one discovery surface that external reviewers can read too, at the cost of making the check-discovery work depend on the resolver. Not settled because it creates a new convention that repositories must adopt, and that convention belongs with the separate work on baseline guidance for repositories.
+
+### Resolved
+
+#### SD-001 — rule-violation-severity-floor
+
+**Question:** Should a repository-rule violation found by implementation review carry a fixed floor of at least Important, or route through the existing review protocol's kind, severity and confidence table?
+
+**Answer:** Route it through the existing table. Smithy keeps one severity scale, and a rule-violation finding is graded like any other. If an installation later needs different severity handling, that becomes an install-time or CLI setting, not a second scale in the review protocol. Decided by the RFC author on the pull request review, 2026-11-29.
 
 ## Milestones
 <!-- audience: reviewer; mode: reference; length: tables only; diagram: optional; examples: discouraged -->
@@ -174,11 +175,11 @@ Where does a repository declare the lint or check command that forge's discovery
 
 ### Milestone 3: Facets consume resolved guidance
 
-**Description**: The facets that write and self-review code apply the repository's matching rules, and the callers pass the resolved paths through. Implementation reads the matching rules before it writes code. It applies the rules about code and ignores the instructions about how to review. Implementation review checks the diff against the matching rules, skips files excluded from code review, and reports each violation with the rule quoted and its file named. Forge resolves guidance twice per slice: in planned-paths mode before implementation and in diff mode before self-review. Strike and fix pass guidance through the same way. Fix's part is coordinated with the separate fix redesign. Two questions stay open. Whether maid and scout also consume guidance in v1 is SD-002. How rule-violation severity is set, either a fixed minimum or the existing kind × severity table, is SD-001.
+**Description**: The facets that write and self-review code apply the repository's matching rules, and the callers pass the resolved paths through. Implementation reads the matching rules before it writes code. It applies the rules about code and ignores the instructions about how to review. Implementation review checks the diff against the matching rules, skips files excluded from code review, and reports each violation with the rule quoted and its file named. Forge resolves guidance twice per slice: in planned-paths mode before implementation and in diff mode before self-review. Strike and fix pass guidance through the same way. Fix's part is coordinated with the separate fix redesign. Whether maid and scout also consume guidance in v1 stays open as SD-002. Rule-violation findings are graded through the existing kind × severity table, as SD-001 resolved.
 
 **Success Criteria**:
 - The shared reference-documents input carries a single "Repository guidance" bullet that lists each resolved entry's path, anchor and audience tag. Both implementation and implementation review receive it, and neither prompt holds repository rule text.
-- Implementation review has a repository-rule-violation category whose findings quote the rule and name its source file. Severity routing follows whatever SD-001 decides.
+- Implementation review has a repository-rule-violation category whose findings quote the rule and name its source file. Their severity is set through the existing kind × severity table, with no separate floor (SD-001, resolved).
 - Facets read guidance only through the entries they are given. A test in which the branch edits a matched instruction file shows that implementation review applies the base-commit rule, not the edited one.
 - Implementation review skips entries tagged as excluded from code review. Implementation reads every matching entry. A fixture test covers both audience tags.
 - An eval fixture plants an instruction file and a violation of it. Implementation review reports the violation and quotes the planted rule. This eval is the gate for the milestone.
