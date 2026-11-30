@@ -56,12 +56,12 @@ Example: a complete read of a PR whose head is approved, with one summary findin
 | Boundary | Contract |
 |----------|----------|
 | PR provider | Read the head, submitted review states and commit IDs, and all pages of reviews, conversation comments, inline threads and nested replies. Connector and script paths meet the same skill-level read contract. |
-| Existing callers | Keep the List PR Comments entry point and the existing inline and conversation handled rules. Treat a summary finding as handled when a later conversation comment by the authenticated viewer carries the response marker for the finding's identity, and a later read detects it by that marker. Preserve root comment targets and source metadata. Expose the extended intake to `smithy.fix` wherever a changed return shape requires adapting the caller. |
+| Existing callers | Keep the List PR Comments entry point and the existing inline and conversation handled rules. Treat a summary finding as handled when a later conversation comment by the authenticated viewer carries a response marker that names both the finding's identity and the digest of the finding text it answered. A marker whose digest differs from the current finding text does not mark it handled, so a body edit that reassigns a key never hides a finding the marker did not answer. Match a marker's identity exactly: the identity ends at the end of the marker token, so `2051` never matches `2051#1`. The exact-match rule applies to summary findings and conversation comments. Preserve root comment targets and source metadata. Expose the extended intake to `smithy.fix` wherever a changed return shape requires adapting the caller. |
 | Severity reference | The deployed skill links to bundled example mapping rows and identifies severity normalization as the trigger for reading them. |
 | Deployment | Include existing review scripts and the mapping reference on Claude, Gemini and Codex. Run the reads using existing init grants wherever permissions are deployed. |
 
-Example: the response that marks the summary finding above handled. A later read finds this marker and drops `2051#1` from the items.
+Example: the response that marks the summary finding above handled. The digest is the first 12 hex characters of the SHA-256 of the finding text with surrounding whitespace trimmed and inner whitespace collapsed. A later read finds this marker, recomputes the digest from `2051#1`'s current text and drops the item only when both match.
 
 ```text
-smithy-pr-review-response-to:2051#1
+smithy-pr-review-response-to:2051#1@9956661cdeac
 ```

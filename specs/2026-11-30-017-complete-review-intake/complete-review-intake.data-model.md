@@ -62,4 +62,4 @@ Approval is computed from the observed head and current review states on each re
 | Conversation comment | Upstream comment ID |
 | Summary finding | Review ID plus a deterministic key unique to the finding within that body. The unsplittable-body fallback has one deterministic key. |
 
-Include the source kind in item identity comparisons. Repeated reads of the same review body produce the same summary finding identities.
+Include the source kind in item identity comparisons. A response marker binds to a summary finding by its identity plus a digest of its text, so an edit that gives a key to different text leaves the new finding unhandled. Repeated reads of the same review body produce the same summary finding identities.
