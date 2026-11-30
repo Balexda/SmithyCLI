@@ -151,7 +151,7 @@ knowledge_base:
 ```
 
 The `applyTo` values above are illustrative. Each is read from the deployed
-file at deploy time (FR-010).
+file at deploy time (FR-010). The create-time file also includes any behaviour defaults approved for shipping under Milestone 2 (FR-012).
 
 #### Inputs
 
@@ -164,18 +164,19 @@ file at deploy time (FR-010).
 
 | Field | Type | Description |
 |-------|------|-------------|
-| file | YAML | Bytes outside owned entries unchanged. |
+| file | YAML | Ordinary lifecycle edits preserve bytes outside owned entries. On an existing file, the dedicated Milestone 2 CLI command can add an operator-accepted default and records the inserted key and value in the manifest (FR-011). |
 | report | text | Missing or differing owned entries, when report-only. |
 
 #### Error Conditions
 
 | Condition | Response | Description |
 |-----------|----------|-------------|
-| file absent | Create (C4 signature, owned entries only) | FR-012. |
+| file absent | Create with the C4 settings, owned entries, and any approved defaults | FR-012. |
 | no `knowledge_base` key | Add the mapping; other keys untouched | |
 | unparseable YAML | File unchanged; report | FR-011. |
 | `filePatterns` not a block sequence | File unchanged; report | FR-011. |
-| uninit, only Smithy-written keys remain | Delete file | FR-012. |
+| uninit, only Smithy-written keys remain | Delete file | A recorded default, whether written at creation or inserted by the Milestone 2 command, qualifies only while it holds the value Smithy wrote (FR-012). |
+| uninit, a recorded default was changed | Keep file and preserve the changed value | Remove the owned entries (FR-011 and FR-012). |
 
 ### C5: Shape rule check
 

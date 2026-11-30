@@ -210,7 +210,7 @@ Recommended implementation sequence:
 
 | ID | Title | Depends On | Artifact |
 |----|-------|------------|----------|
-| M1 | Baseline Deployment and Setup Skill | — | — |
+| M1 | Baseline Deployment and Setup Skill | — | docs/rfcs/2026-004-review-guidance-deliverable/01-baseline-deployment-and-setup-skill.features.md |
 | M2 | CodeRabbit Behaviour Defaults | M1 | — |
 | M3 | Guided Repository Rules | M1 | — |
 | M4 | Staleness Signals and Rule Refresh | M2, M3 | — |

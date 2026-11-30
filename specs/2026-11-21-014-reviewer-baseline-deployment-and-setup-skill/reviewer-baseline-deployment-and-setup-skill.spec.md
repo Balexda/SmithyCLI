@@ -66,9 +66,9 @@ actually load.
 
 | Level | Lineage |
 |-------|---------|
-| RFC | None — direct feature description (issue #622 is the design context) |
-| Feature | Reviewer Baseline Deployment and Setup Skill |
-| Children | US1–US7 below; none cut yet |
+| RFC | [Review Guidance as a Smithy Deliverable](../../docs/rfcs/2026-004-review-guidance-deliverable/review-guidance-deliverable.rfc.md) — M1 |
+| Feature | [Reviewer Baseline Deployment and Setup Skill](../../docs/rfcs/2026-004-review-guidance-deliverable/01-baseline-deployment-and-setup-skill.features.md#feature-1-reviewer-baseline-deployment-and-setup-skill) — F1 |
+| Children | US1–US7 in Dependency Order below |
 
 ## User Scenarios & Testing *(mandatory)*
 <!-- audience: builder+ai-input; mode: reference; length: tables only; diagram: optional; examples: optional -->
@@ -119,12 +119,12 @@ differ.
 
 **Acceptance Scenarios**:
 
-1. **Given** the baseline is on and no `.coderabbit.yaml` exists, **When** init runs, **Then** the file is created with `inheritance: true`, code guidelines enabled, and one owned entry per baseline instruction file and per distinct sender scope of each baseline skill.
+1. **Given** the baseline is on and no `.coderabbit.yaml` exists, **When** init runs, **Then** the file is created with `inheritance: true`, code guidelines enabled, one owned entry per baseline instruction file and per distinct sender scope of each baseline skill, and any behaviour defaults approved for shipping.
 2. **Given** an existing `.coderabbit.yaml` with comments, other keys, and repository entries, **When** init or update runs, **Then** the owned entries are added or rewritten and every byte outside them is unchanged.
 3. **Given** a baseline file's `applyTo` changes in a newer Smithy, **When** update runs, **Then** its owned entry carries the new `applyTo`, read from the file's own frontmatter.
 4. **Given** a repository entry whose `files` path begins with `.github/skills/smithycli-` or any prefix other than the two owned prefixes, **When** init, update, or uninit runs, **Then** that entry is never modified or removed.
 5. **Given** a `.coderabbit.yaml` that cannot be parsed, or whose `filePatterns` is not a block sequence, **When** init or update runs, **Then** the file is left byte-identical and the output lists each owned entry that is missing or differs.
-6. **Given** the baseline is deployed, **When** uninit runs, **Then** the owned entries are removed, and the file is deleted only when nothing but Smithy-written keys would remain.
+6. **Given** the baseline is deployed, **When** uninit runs, **Then** the owned entries are removed, and the file is deleted only when nothing but Smithy-written keys would remain. A default Smithy wrote, at file creation or through the Milestone 2 command, qualifies only while it holds the value Smithy wrote. If the operator changed such a default, uninit preserves the file and that value.
 
 ---
 
@@ -300,8 +300,8 @@ Recommended implementation sequence:
 
 - **FR-009**: Smithy MUST own exactly the `filePatterns` entries whose `files` value begins with `.github/instructions/smithy.` or `.github/skills/smithy-`, matched as exact prefixes including the trailing character. (US2, US4, US6)
 - **FR-010**: Each owned entry's `applyTo` MUST be derived at deploy time from the deployed file's frontmatter, or for a skill from each instruction file that names it. It is never stored a second time. (US2)
-- **FR-011**: Edits to `.coderabbit.yaml` MUST leave every byte outside owned entries unchanged. When the file is unparseable or its `filePatterns` is not a block sequence, Smithy MUST leave it byte-identical and report the missing or differing owned entries instead. On init and update, owned entries are reconciled against the expected set. Existing owned entries keep their positions and are rewritten in order to the expected set. Surplus owned entries are removed. Missing ones are inserted after the last owned entry, or at the start of `filePatterns` when none exist. (US2)
-- **FR-012**: When the baseline is on and `.coderabbit.yaml` is absent, init MUST create it with `inheritance: true`, code guidelines enabled, and the owned entries. Uninit MUST delete it only when nothing but Smithy-written keys would remain. (US2)
+- **FR-011**: Ordinary init, update, and uninit edits to `.coderabbit.yaml` MUST leave every byte outside owned entries unchanged, subject to whole-file creation and removal under FR-012. The dedicated CLI command defined by Milestone 2 may add an operator-accepted default to an existing file and MUST record the inserted key and value in the manifest. When the file is unparseable or its `filePatterns` is not a block sequence, Smithy MUST leave it byte-identical and report the missing or differing owned entries instead. On init and update, owned entries are reconciled against the expected set. Existing owned entries keep their positions and are rewritten in order to the expected set. Surplus owned entries are removed. Missing ones are inserted after the last owned entry, or at the start of `filePatterns` when none exist. (US2)
+- **FR-012**: When the baseline is on and `.coderabbit.yaml` is absent, init MUST create it with `inheritance: true`, code guidelines enabled, the owned entries, and any behaviour defaults approved for shipping under Milestone 2, and MUST record each default key it writes and its value in the manifest. Uninit MUST delete it only when nothing but Smithy-written keys would remain. A default Smithy wrote, at file creation or through the dedicated Milestone 2 command under FR-011, qualifies only while it still holds the value Smithy wrote; a changed value keeps the file. Init and update MUST preserve existing default values and removals. (US2)
 
 **AGENTS.md block**
 
