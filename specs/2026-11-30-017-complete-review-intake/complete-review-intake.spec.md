@@ -85,7 +85,7 @@ As a Smithy operator, I want the same review intake capability in standard agent
 
 ### Functional Requirements
 
-- **FR-001 (US1)**. Read every page of inline threads, each thread's replies, PR conversation comments and reviews. Preserve full reply order and the outdated flag on returned threads. Preserve existing handled and resolved filtering for inline and conversation items.
+- **FR-001 (US1)**. Read every page of inline threads, each thread's replies, PR conversation comments and reviews. Preserve full reply order and the outdated flag on returned threads. Preserve existing handled and resolved filtering for inline and conversation items. Treat a summary finding as handled when a later conversation comment by the authenticated viewer carries the existing response marker for the finding's identity, so a later read detects the response without durable intake state.
 - **FR-002 (US1)**. Return the observed head commit and each review's state and submitted commit. Report approval exactly when at least one non-dismissed approval was submitted against that head.
 - **FR-003 (US2)**. Return separable summary findings individually, with stable identifiers derived from their review and body keys. Emit exactly one fallback item for a non-empty unsplittable summary.
 - **FR-004 (US2)**. Normalize severity inside the skill to `critical`, `major`, `minor`, `trivial` or `unknown`. Use `unknown` for missing or unrecognized labels and for unsplittable summaries.
