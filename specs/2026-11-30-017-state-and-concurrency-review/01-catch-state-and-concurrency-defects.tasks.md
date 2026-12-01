@@ -18,7 +18,7 @@
 
 ### Tasks
 
-- [ ] **Add the shared State and Concurrency category**
+- [x] **Add the shared State and Concurrency category**
 
   Extend `implementation-review-categories.md` for AS 1.1–1.3, including the spec's edge cases. Extend `src/templates.test.ts` to cover AS 1.4 and verify parity with the dispatched implementation reviewer.
 

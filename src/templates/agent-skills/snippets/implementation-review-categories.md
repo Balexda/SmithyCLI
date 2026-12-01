@@ -21,6 +21,21 @@ as one of:
   conventions established by their immediate neighbors in the same file.
 - **Scope creep** — changes that exceed the slice goal or implement work
   that belongs to another task, slice, or story.
+- **State and Concurrency** — apply each check independently when the diff
+  exhibits the relevant behavior, regardless of repository review guidance.
+  Report each supported defect through the shared review protocol.
+  - **Terminal state** — if the code manages terminal states, check whether
+    any path allows a transition out of one.
+  - **Check-then-act across an `await`** — if execution can suspend between a
+    check and its dependent action, check whether state can change during the
+    suspension and invalidate the condition. If the action revalidates the
+    condition after resuming, flag a defect only if that revalidation fails to
+    protect the action.
+  - **In-flight result ordering** — if operations overlap, check whether an
+    older result can overwrite a newer one. Flag an overwrite only if the
+    older result can still be applied after any freshness guard runs.
+  - **Restart recovery** — if operation after restart depends on in-memory
+    state, check whether that state is rebuilt before it is needed.
 - **UI structural conformance** — only when the `ui-structural` profile is
   requested: UI node work that violates the screen/flow structural contract.
   This category is in addition to the ones above, never a replacement for

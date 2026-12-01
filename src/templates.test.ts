@@ -4095,6 +4095,26 @@ describe('getComposedTemplates', () => {
     expect(review).toContain('## Review Protocol');
   });
 
+  it('Gemini forge and the dispatched reviewer render the same four State and Concurrency checks', async () => {
+    const gemini = await getComposedTemplates('gemini');
+    const forge = gemini.commands.get('smithy.forge.md')!;
+    const inlineReview = forge.slice(forge.indexOf('\n## Review\n'), forge.indexOf('\n## Documentation Check\n'));
+    const review = composed.agents.get('smithy.implementation-review.md')!;
+    const categoryPattern = /^- \*\*State and Concurrency\*\*[^\n]*(?:\n {2}[^\n]+)*/gm;
+
+    const inlineCategories = inlineReview.match(categoryPattern);
+    expect(inlineCategories).toHaveLength(1);
+    const category = inlineCategories![0]!;
+    const predicates = category.split('\n').filter(line => line.startsWith('  - '));
+    expect(predicates).toEqual([
+      expect.stringContaining('**Terminal state**'),
+      expect.stringContaining('**Check-then-act across an `await`**'),
+      expect.stringContaining('**In-flight result ordering**'),
+      expect.stringContaining('**Restart recovery**'),
+    ]);
+    expect(review.match(categoryPattern)).toEqual([category]);
+  });
+
   it('the ReviewResult contract does not hardcode a category count', () => {
     const review = composed.agents.get('smithy.implementation-review.md')!;
     // A hardcoded "six categories" goes stale the moment a profile adds one,
