@@ -55,7 +55,7 @@ _None — no specification debt was recorded._
 | ID | Title | Depends On | Artifact |
 |----|-------|------------|----------|
 | F1 | Complete Review Intake | — | specs/2026-11-30-017-complete-review-intake/ |
-| F2 | Shared Fix Policy and Result Schema | — | — |
+| F2 | Shared Fix Policy and Result Schema | — | specs/2026-12-01-018-shared-fix-policy-and-result-schema/ |
 
 ## Cross-Milestone Dependencies
 <!-- audience: reviewer; mode: reference; length: tables only; diagram: recommended; examples: discouraged -->
