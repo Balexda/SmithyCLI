@@ -76,7 +76,7 @@ As a Smithy operator, I want the same review intake capability in standard agent
 
 | ID | Title | Depends On | Artifact |
 |----|-------|------------|----------|
-| US1 | Read Complete Review Context | — | — |
+| US1 | Read Complete Review Context | — | specs/2026-11-30-017-complete-review-intake/01-read-complete-review-context.tasks.md |
 | US2 | Surface Summary Findings and Normalize Severity | US1 | — |
 | US3 | Run Intake with Standard Deployments | US2 | — |
 
