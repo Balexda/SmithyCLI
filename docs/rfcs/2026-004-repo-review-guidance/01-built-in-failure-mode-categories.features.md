@@ -47,7 +47,7 @@ _None — no specification debt was recorded._
 
 | ID | Title | Depends On | Artifact |
 |----|-------|------------|----------|
-| F1 | State and Concurrency Review | — | — |
+| F1 | State and Concurrency Review | — | specs/2026-11-30-017-state-and-concurrency-review/ |
 | F2 | Failure and Retry Coverage in Planning | — | — |
 
 ## Cross-Milestone Dependencies
