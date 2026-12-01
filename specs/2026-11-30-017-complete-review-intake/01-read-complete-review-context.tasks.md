@@ -20,7 +20,7 @@
 
 - [ ] **Complete the paginated script read**
 
-  Extend `smithy.pr-review/scripts/get-comments.sh` to meet AS 1.1 and the List PR Comments contract. Extend `src/pr-review-scripts.test.ts` with the paginated coverage in SC-001.
+  Extend `src/templates/agent-skills/skills/smithy.pr-review/scripts/get-comments.sh` to meet AS 1.1 and the List PR Comments contract. Extend `src/pr-review-scripts.test.ts` with the paginated coverage in SC-001.
 
   _Acceptance criteria:_
   - The fixture exercises multiple pages in all four collections and verifies that filtering happens after collection completes.
@@ -38,7 +38,7 @@
 
 - [ ] **Enforce the same read contract on every route**
 
-  Update List PR Comments in the `smithy.pr-review` skill and its script fallback for AS 1.3. Adapt the review intake in `smithy.fix` to the extended result.
+  Update List PR Comments in `src/templates/agent-skills/skills/smithy.pr-review/SKILL.prompt` and its script fallback for AS 1.3. Adapt the review intake in `src/templates/agent-skills/commands/smithy.fix.prompt` to the extended result.
 
   _Acceptance criteria:_
   - Each agent uses connector results only when it can establish complete pagination and obtain required metadata, including the authenticated viewer and nested reply chains. An incomplete connector path falls back to the supported script route.
@@ -56,7 +56,7 @@
 
 - [ ] **Write digest-bound markers for summary replies**
 
-  Extend `smithy.pr-review/scripts/add-comment.sh` and the skill's conversation-reply instructions for FR-001. Use the digest definition in the Integration Boundaries contract for both connector and script replies.
+  Extend `src/templates/agent-skills/skills/smithy.pr-review/scripts/add-comment.sh` and the skill's conversation-reply instructions for FR-001. Use the digest definition in the Integration Boundaries contract for both connector and script replies.
 
   _Acceptance criteria:_
   - A summary reply appends the exact finding identity and the first 12 hex characters of the SHA-256 digest of its whitespace-normalized evidence.
