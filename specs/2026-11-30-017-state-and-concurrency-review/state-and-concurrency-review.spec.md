@@ -48,7 +48,7 @@ As a steward running forge, I want the dispatched reviewer and Gemini's inline r
 
 | ID | Title | Depends On | Artifact |
 |----|-------|------------|----------|
-| US1 | Catch State and Concurrency Defects | — | — |
+| US1 | Catch State and Concurrency Defects | — | specs/2026-11-30-017-state-and-concurrency-review/01-catch-state-and-concurrency-defects.tasks.md |
 
 ## Requirements *(mandatory)*
 <!-- audience: builder+ai-input; mode: reference; length: tables only; diagram: optional; examples: recommended -->
