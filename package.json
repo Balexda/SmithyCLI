@@ -27,7 +27,7 @@
   "homepage": "https://github.com/Balexda/SmithyCLI#readme",
   "description": "",
   "dependencies": {
-    "@inquirer/prompts": "^8.3.0",
+    "@inquirer/prompts": "^10.0.3",
     "commander": "^15.0.0",
     "dotprompt": "^1.1.2",
     "picocolors": "^1.1.1",
